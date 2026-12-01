@@ -3,6 +3,7 @@ const bodyParser = require('body-parser');
 const Anthropic = require('@anthropic-ai/sdk');
 const {
   initDb,
+  dbPolar,
   saveIncoming,
   saveOutgoing,
   updateStatus,
@@ -28,7 +29,17 @@ const lic = require('./licencias');
 const licT = require('./licencias_tach');
 const licP = require('./licencias_pwa');
 
+const { crearServicioPolar, instalarPolar } = require('./pagos_polar');
+
 const app = express();
+const adminPolar = process.env.POLAR_REFUND_WHATSAPP;
+instalarPolar(app, express, crearServicioPolar({
+  db: dbPolar,
+  insertLicencia,
+  avisarReembolso: /^\d{8,15}$/.test(adminPolar || '') ?
+    (orden, estado) => enviarMensaje(adminPolar, 'Reembolso Polar (' + estado + '). Orden optiMAX: ' + orden) :
+    undefined,
+}));
 app.use(bodyParser.json());
 
 // ── WHISPER — transcripción de audios ─────────────────────────────────────

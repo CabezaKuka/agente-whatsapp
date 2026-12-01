@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
+const { migrarPolar } = require('./pagos_polar');
 
 const DB_DIR = '/app/data';
 const DB_PATH = path.join(DB_DIR, 'inbox.db');
@@ -85,6 +86,8 @@ function initDb() {
       comprobantes INTEGER NOT NULL DEFAULT 0
     );
   `);
+
+  migrarPolar(db);
 
   // Numeración de las órdenes desde OM-1001
   db.prepare(`
@@ -215,9 +218,8 @@ function deleteProducto(id) {
 
 // ── LICENCIAS optiMAX (claves PRO emitidas por el bot) ───────────────────
 function insertLicencia({ cliente, codigo, clave }) {
-  db.prepare(`
-    INSERT INTO licencias (fecha, cliente, codigo_pc, clave) VALUES (?, ?, ?, ?)
-  `).run(new Date().toISOString(), cliente, codigo, clave);
+  return db.prepare('INSERT INTO licencias (fecha, cliente, codigo_pc, clave) VALUES (?, ?, ?, ?)')
+    .run(new Date().toISOString(), cliente, codigo, clave).lastInsertRowid;
 }
 
 function getLicencia(cliente, codigo) {
@@ -343,6 +345,7 @@ const almacenPwa = {
 };
 
 module.exports = {
+  dbPolar: db,
   initDb,
   saveIncoming,
   saveOutgoing,
