@@ -65,3 +65,9 @@ Railway puede mandar una copia de la clave al correo que el cliente usó en Pola
 2. En Railway, configurá RESEND_API_KEY, POLAR_EMAIL_FROM (por ejemplo, `optiMAX <licencias@envios.optimax.lat>`) y opcionalmente POLAR_EMAIL_REPLY_TO (por ejemplo, `soporte@optimax.lat`). Poné POLAR_EMAIL_ENABLED=true cuando el remitente esté verificado. Guardá la API key únicamente en Railway.
 3. Con el envío habilitado, una nueva venta regular genera el registro en polar_correos dentro de la misma transacción que guarda la licencia. El bot despacha el correo en segundo plano. Si el proveedor no responde, conserva la tarea en SQLite y reintenta con la misma clave de idempotencia durante un máximo de 20 horas. Un correo con estado aceptado fue recibido por la API de Resend. Consultá el panel del proveedor para confirmar entrega o rebote. [Idempotencia de Resend](https://resend.com/docs/dashboard/emails/idempotency-keys)
 4. Para pausar el envío, poné POLAR_EMAIL_ENABLED=false. La activación de optiMAX sigue disponible a través del webhook y la consulta de la orden.
+
+## Cupones para clientes en el checkout público
+
+Las sesiones nuevas muestran el campo de cupón en Polar. El precio base de optiMAX PC sigue en 49 USD. En Catalog → Discounts, creá un descuento de importe fijo de 44 USD, asignalo únicamente al producto optiMAX PC, definí un código para el comprador y fijá una fecha de vencimiento y un límite de usos. El precio queda en 5 USD antes de los impuestos que correspondan. Compartí el código con los clientes de la promoción. El código por sí solo no restringe el país de quien lo usa.
+
+Railway compara el descuento de la sesión autenticada de Polar con el de la orden pagada. Las órdenes abiertas antes del despliegue y las compras privadas de prueba conservan la validación original. Los cupones públicos no afectan la entrega del correo de respaldo si está configurado. [Descuentos en Polar](https://polar.sh/features/discounts)

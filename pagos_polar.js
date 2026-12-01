@@ -24,10 +24,15 @@ function migrarPolar(db) {
     'entorno TEXT NOT NULL, polar_product_id TEXT NOT NULL, polar_checkout_id TEXT, polar_order_id TEXT, ' +
     'polar_price_id TEXT, polar_discount_id TEXT, descuento_esperado INTEGER NOT NULL DEFAULT 0, ' +
     'importe_esperado INTEGER NOT NULL, moneda TEXT NOT NULL, importe_pagado INTEGER, ' +
+    'permite_cupon INTEGER NOT NULL DEFAULT 0, ' +
     'estado TEXT NOT NULL, licencia_id INTEGER UNIQUE REFERENCES licencias(id), ' +
     'checkout_url TEXT, vence TEXT, consultada TEXT, creada TEXT NOT NULL, pagada TEXT, activada TEXT, actualizado TEXT NOT NULL, ' +
     'error TEXT, reembolso TEXT, UNIQUE (entorno, polar_checkout_id), UNIQUE (entorno, polar_order_id))'
   );
+  const columnas = db.prepare('PRAGMA table_info(polar_ordenes)').all();
+  if (!columnas.some(c => c.name === 'permite_cupon')) {
+    db.exec('ALTER TABLE polar_ordenes ADD COLUMN permite_cupon INTEGER NOT NULL DEFAULT 0');
+  }
   migrarCorreosPolar(db);
 }
 
@@ -142,15 +147,27 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
     return r;
   }
 
+  function coincideDescuento(orden, sesion) {
+    const { discount_id: identificador, discount_amount: importe } = sesion;
+    if (sesion.allow_discount_codes !== Boolean(orden.permite_cupon)) return false;
+    if (!orden.permite_cupon) {
+      return (identificador ?? null) === orden.polar_discount_id && importe === orden.descuento_esperado;
+    }
+    // En compras públicas Polar decide si el código es válido para este producto.
+    // Su sesión autenticada es la fuente del descuento aceptado, junto con la orden pagada.
+    return Number.isSafeInteger(importe) && importe >= 0 && importe <= orden.importe_esperado &&
+      (identificador == null ? importe === 0 : typeof identificador === 'string' && UUID.test(identificador));
+  }
+
   function coincideCheckout(orden, sesion) {
     return UUID.test(sesion?.id || '') &&
       (!orden.polar_checkout_id || orden.polar_checkout_id === sesion.id) &&
       UUID.test(sesion.organization_id || '') && sesion.metadata?.optimax_orden === orden.id && sesion.product_id === orden.polar_product_id &&
       UUID.test(sesion.product_price_id || '') &&
       (!orden.polar_price_id || orden.polar_price_id === sesion.product_price_id) &&
-      sesion.product?.is_recurring === false && sesion.allow_discount_codes === false &&
+      sesion.product?.is_recurring === false &&
       sesion.currency === orden.moneda && sesion.amount === orden.importe_esperado &&
-      (sesion.discount_id ?? null) === orden.polar_discount_id && sesion.discount_amount === orden.descuento_esperado;
+      coincideDescuento(orden, sesion);
   }
 
   function guardarSesion(orden, sesion) {
@@ -196,17 +213,17 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
     ).get(ENTORNO, descuentoId)) throw new FalloPolar('prueba_ya_emitida', 409);
 
     db.prepare("INSERT INTO polar_ordenes (id, solicitud_hash, token_hash, producto, cliente, codigo_dispositivo, " +
-      "entorno, polar_product_id, polar_discount_id, descuento_esperado, importe_esperado, moneda, estado, creada, actualizado) " +
-      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?, 'creando',?,?)")
+      "entorno, polar_product_id, polar_discount_id, descuento_esperado, importe_esperado, moneda, " +
+      "permite_cupon, estado, creada, actualizado) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'creando',?,?)")
       .run(id, hash(nonce), hash(token), PRODUCTO, nombre, codigo, ENTORNO, productoId,
-        prueba ? descuentoId : null, prueba ? descuento : 0, PRECIO, MONEDA, fecha(), fecha());
+        prueba ? descuentoId : null, prueba ? descuento : 0, PRECIO, MONEDA, prueba ? 0 : 1, fecha(), fecha());
 
     orden = porId(id);
     try {
       const sesion = await api('/checkouts/', {
         products: [productoId],
         currency: MONEDA,
-        allow_discount_codes: false,
+        allow_discount_codes: Boolean(orden.permite_cupon),
         allow_trial: false,
         customer_name: nombre,
         metadata: { optimax_orden: id },
@@ -230,15 +247,15 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
         pago.checkout_id !== sesion.id || pago.product_id !== orden.polar_product_id ||
         pago.currency !== orden.moneda || pago.subscription_id != null ||
         pago.customer?.organization_id !== sesion.organization_id ||
-        (pago.discount_id ?? null) !== orden.polar_discount_id ||
+        (pago.discount_id ?? null) !== (sesion.discount_id ?? null) ||
         !Array.isArray(pago.items) || pago.items.length !== 1 || pago.items[0].product_price_id !== sesion.product_price_id) return false;
     const { subtotal_amount: subtotal, discount_amount: descuentoFactura, net_amount: neto,
       tax_amount: impuesto, total_amount: total } = pago;
     if (![subtotal, descuentoFactura, neto, impuesto, total].every(v => Number.isSafeInteger(v) && v >= 0) ||
-        neto + impuesto !== total || subtotal !== orden.importe_esperado || descuentoFactura !== orden.descuento_esperado ||
+        neto + impuesto !== total || subtotal !== orden.importe_esperado || descuentoFactura !== sesion.discount_amount ||
         sesion.total_amount !== total ||
         sesion.net_amount !== neto || (sesion.tax_amount ?? 0) !== impuesto) return false;
-    const precioDescontado = orden.importe_esperado - orden.descuento_esperado;
+    const precioDescontado = orden.importe_esperado - descuentoFactura;
     return sesion.tax_behavior === 'inclusive' ? total === precioDescontado :
       neto === precioDescontado;
   }
