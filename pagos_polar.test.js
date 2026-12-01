@@ -10,7 +10,7 @@ const { crearServicioPolar, migrarPolar } = require('./pagos_polar');
 const uuid = () => randomUUID();
 const token = () => randomBytes(32).toString('base64url');
 
-function armar(t, opciones = {}) {
+function armar(t, opciones = {}, fetchCorreo) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec('CREATE TABLE licencias (id INTEGER PRIMARY KEY, fecha TEXT, cliente TEXT, codigo_pc TEXT, clave TEXT)');
@@ -50,14 +50,14 @@ function armar(t, opciones = {}) {
       if (proveedor.rechazar) return new Response('{}', { status: proveedor.rechazar });
       const b = JSON.parse(req.body);
       assert.deepEqual(b.products, [producto]);
-      assert.equal(b.allow_discount_codes, false);
+      assert.equal(b.allow_discount_codes, !b.discount_id);
       assert.equal(b.success_url, undefined);
       const descuento = b.discount_id ? Number(env.POLAR_TEST_DISCOUNT_CENTS) : 0;
       proveedor.sesion = {
         id: uuid(), url: 'https://polar.sh/checkout/polar_c_mock',
         expires_at: new Date(proveedor.fecha + 60000).toISOString(), status: 'open',
         metadata: b.metadata, product_id: producto, product_price_id: idPrecio,
-        product: { is_recurring: false }, allow_discount_codes: false,
+        product: { is_recurring: false }, allow_discount_codes: b.allow_discount_codes,
         currency: 'usd', discount_id: b.discount_id || null,
         organization_id: organization, amount: 4900, discount_amount: descuento,
         tax_amount: null, net_amount: 4900 - descuento, total_amount: 4900 - descuento,
@@ -85,7 +85,7 @@ function armar(t, opciones = {}) {
 
   function servicio(config = env) {
     return crearServicioPolar({
-      db, env: config, fetchPolar, firmar, ahora: () => proveedor.fecha, registrar: () => {},
+      db, env: config, fetchPolar, fetchCorreo, firmar, ahora: () => proveedor.fecha, registrar: () => {},
       avisarReembolso: (orden, estado) => avisos.push({ orden, estado }),
       insertLicencia: ({ cliente, codigo: dispositivo, clave }) => db.prepare(
         "INSERT INTO licencias (fecha,cliente,codigo_pc,clave) VALUES ('fecha',?,?,?)"
@@ -273,5 +273,125 @@ test('un fallo de persistencia revierte también la licencia antes de reintentar
   f.db.exec('DROP TRIGGER fallo');
   await api.webhook(...evento);
   assert.equal(f.db.prepare('SELECT COUNT(*) n FROM licencias').get().n, 2);
+  assert.equal((await api.estado(compra)).estado, 'licencia_generada');
+});
+
+test('una compra con cupón encola el correo una vez y reintenta tras un reinicio', async t => {
+  const solicitudes = [];
+  const f = armar(t, {
+    POLAR_EMAIL_ENABLED: 'true', RESEND_API_KEY: 'mock',
+    POLAR_EMAIL_FROM: 'optiMAX <licencias@example.invalid>',
+    POLAR_EMAIL_REPLY_TO: 'soporte@example.invalid',
+  }, async (url, req) => {
+    solicitudes.push({ url, id: req.headers['Idempotency-Key'], datos: JSON.parse(req.body) });
+    if (solicitudes.length === 1) throw new Error('mock timeout');
+    return new Response('{}', { status: 200 });
+  });
+  const api = f.servicio();
+  const compra = await api.checkout(f.solicitud());
+  await api.procesarCorreos();
+  assert.equal(solicitudes.length, 0);
+  f.proveedor.sesion.discount_id = uuid();
+  f.proveedor.sesion.discount_amount = 4400;
+  const evento = f.evento('order.paid', f.pago());
+  await Promise.all([api.webhook(...evento), api.webhook(...evento)]);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM polar_correos').get().n, 1);
+  await api.procesarCorreos();
+  assert.equal(solicitudes.length, 1);
+  const licencia = await api.estado(compra);
+  assert.equal(licencia.estado, 'licencia_generada');
+
+  f.proveedor.fecha += 65000;
+  const nuevo = f.servicio();
+  await nuevo.procesarCorreos();
+  await nuevo.procesarCorreos();
+  assert.equal(solicitudes.length, 2);
+  assert.deepEqual(solicitudes[0], solicitudes[1]);
+  const { url, datos } = solicitudes[1];
+  assert.equal(url, 'https://api.resend.com/emails');
+  assert.deepEqual(datos.to, ['prueba@example.invalid']);
+  assert.equal(datos.reply_to, 'soporte@example.invalid');
+  assert.ok(datos.text.includes(licencia.clave));
+  assert.ok(datos.text.includes(f.codigo));
+  assert.equal(f.db.prepare('SELECT estado FROM polar_correos').get().estado, 'aceptado');
+});
+
+test('un pago de prueba nunca encola un correo de cliente', async t => {
+  const f = armar(t, {
+    POLAR_EMAIL_ENABLED: 'true', RESEND_API_KEY: 'mock', POLAR_EMAIL_FROM: 'licencias@example.invalid',
+    POLAR_ENABLED: 'false', POLAR_TEST_ENABLED: 'true', POLAR_TEST_TOKEN: token(),
+    POLAR_TEST_DISCOUNT_ID: uuid(), POLAR_TEST_DISCOUNT_CENTS: '4900',
+  }, () => assert.fail('Se intentó enviar un correo durante una prueba'));
+  const api = f.servicio();
+  const compra = await api.checkout(f.solicitud(), f.env.POLAR_TEST_TOKEN);
+  await api.webhook(...f.evento('order.paid', f.pago()));
+  await api.procesarCorreos();
+  assert.equal((await api.estado(compra)).estado, 'licencia_generada');
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM polar_correos').get().n, 0);
+});
+
+test('un cupón aplicado dentro de Polar reduce 49 a 5 USD y emite una sola licencia', async t => {
+  const f = armar(t);
+  const api = f.servicio();
+  // El cliente de escritorio no puede fijar ningún descuento al solicitar la sesión.
+  const compra = await api.checkout(f.solicitud({ discount_id: uuid(), discount_amount: 4400 }));
+  assert.equal(compra.estado, 'esperando_pago');
+  assert.equal(f.proveedor.sesion.amount, 4900);
+  assert.equal(f.proveedor.sesion.discount_id, null);
+  assert.equal(f.proveedor.sesion.allow_discount_codes, true);
+
+  // Después de crear la sesión, Polar valida el código que el comprador ingresó.
+  f.proveedor.sesion.discount_id = uuid();
+  f.proveedor.sesion.discount_amount = 4400;
+  const pago = f.pago({ impuesto: 105 });
+  assert.equal(pago.net_amount, 500);
+  assert.equal(pago.total_amount, 605);
+  await api.webhook(...f.evento('order.paid', { ...pago, paid: false, status: 'pending' }));
+  await api.webhook(...f.evento('order.paid', { ...pago, discount_id: uuid() }));
+  await api.webhook(...f.evento('order.paid', { ...pago, discount_amount: 4300 }));
+  await api.webhook(...f.evento('order.paid', { ...pago, subtotal_amount: 500 }));
+  assert.equal((await api.estado(compra)).estado, 'esperando_pago');
+
+  const evento = f.evento('order.paid', pago);
+  await Promise.all([api.webhook(...evento), api.webhook(...evento)]);
+  const confirmada = await api.estado(compra);
+  assert.equal(confirmada.estado, 'licencia_generada');
+  assert.equal(lic.verificarClave(confirmada.clave, confirmada.codigo, f.publica).nombre, 'Corte Ejemplo');
+  assert.equal(f.proveedor.emitir, 1);
+});
+
+test('un cupón debe estar asociado a un descuento válido en la sesión autenticada de Polar', async t => {
+  const f = armar(t);
+  const api = f.servicio();
+  const compra = await api.checkout(f.solicitud());
+  f.proveedor.sesion.discount_amount = 4400;
+  await api.webhook(...f.evento('order.paid', f.pago()));
+  f.proveedor.sesion.discount_id = uuid();
+  f.proveedor.sesion.discount_amount = 5000;
+  await api.webhook(...f.evento('order.paid', f.pago()));
+  assert.equal((await api.estado(compra)).estado, 'esperando_pago');
+  assert.equal(f.proveedor.emitir, 0);
+});
+
+test('la migración conserva la recuperación de una compra abierta antes de habilitar cupones', async t => {
+  const f = armar(t);
+  const api = f.servicio();
+  const compra = await api.checkout(f.solicitud());
+
+  // Recrea en SQLite el esquema y el checkout de una compra anterior al despliegue.
+  f.db.exec('ALTER TABLE polar_ordenes DROP COLUMN permite_cupon');
+  f.proveedor.sesion.allow_discount_codes = false;
+  migrarPolar(f.db);
+  migrarPolar(f.db);
+  assert.equal(f.db.prepare('SELECT permite_cupon FROM polar_ordenes').get().permite_cupon, 0);
+
+  f.proveedor.sesion.discount_id = uuid();
+  f.proveedor.sesion.discount_amount = 4400;
+  await api.webhook(...f.evento('order.paid', f.pago()));
+  assert.equal((await api.estado(compra)).estado, 'esperando_pago');
+
+  f.proveedor.sesion.discount_id = null;
+  f.proveedor.sesion.discount_amount = 0;
+  await api.webhook(...f.evento('order.paid', f.pago()));
   assert.equal((await api.estado(compra)).estado, 'licencia_generada');
 });
