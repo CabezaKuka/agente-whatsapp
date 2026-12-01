@@ -56,3 +56,12 @@ Si se pierde la respuesta de creación del checkout, Railway espera el evento ch
 - POLAR.md documenta la configuración, la habilitación y la reversión.
 
 [Crear un checkout](https://polar.sh/docs/api-reference/checkouts/create-session) · [Evento de pago confirmado](https://polar.sh/docs/api-reference/webhooks/order.paid) · [Órdenes por checkout](https://polar.sh/docs/api-reference/orders/list)
+
+## Correo de respaldo de la licencia
+
+Railway puede mandar una copia de la clave al correo que el cliente usó en Polar después de un pago confirmado. El mensaje incluye la clave para esa PC y los pasos para activarla manualmente. Las órdenes previas al despliegue y las compras privadas de prueba quedan fuera del envío automático.
+
+1. En Resend verificá un dominio de envío. Por ejemplo, podés usar envios.optimax.lat y agregar los registros DNS que indique Resend para ese subdominio. Guardá una API key con permiso de envío para ese dominio. [Verificar un dominio en Resend](https://resend.com/docs/dashboard/domains/introduction)
+2. En Railway, configurá RESEND_API_KEY, POLAR_EMAIL_FROM (por ejemplo, `optiMAX <licencias@envios.optimax.lat>`) y opcionalmente POLAR_EMAIL_REPLY_TO (por ejemplo, `soporte@optimax.lat`). Poné POLAR_EMAIL_ENABLED=true cuando el remitente esté verificado. Guardá la API key únicamente en Railway.
+3. Con el envío habilitado, una nueva venta regular genera el registro en polar_correos dentro de la misma transacción que guarda la licencia. El bot despacha el correo en segundo plano. Si el proveedor no responde, conserva la tarea en SQLite y reintenta con la misma clave de idempotencia durante un máximo de 20 horas. Un correo con estado aceptado fue recibido por la API de Resend. Consultá el panel del proveedor para confirmar entrega o rebote. [Idempotencia de Resend](https://resend.com/docs/dashboard/emails/idempotency-keys)
+4. Para pausar el envío, poné POLAR_EMAIL_ENABLED=false. La activación de optiMAX sigue disponible a través del webhook y la consulta de la orden.

@@ -10,7 +10,7 @@ const { crearServicioPolar, migrarPolar } = require('./pagos_polar');
 const uuid = () => randomUUID();
 const token = () => randomBytes(32).toString('base64url');
 
-function armar(t, opciones = {}) {
+function armar(t, opciones = {}, fetchCorreo) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec('CREATE TABLE licencias (id INTEGER PRIMARY KEY, fecha TEXT, cliente TEXT, codigo_pc TEXT, clave TEXT)');
@@ -85,7 +85,7 @@ function armar(t, opciones = {}) {
 
   function servicio(config = env) {
     return crearServicioPolar({
-      db, env: config, fetchPolar, firmar, ahora: () => proveedor.fecha, registrar: () => {},
+      db, env: config, fetchPolar, fetchCorreo, firmar, ahora: () => proveedor.fecha, registrar: () => {},
       avisarReembolso: (orden, estado) => avisos.push({ orden, estado }),
       insertLicencia: ({ cliente, codigo: dispositivo, clave }) => db.prepare(
         "INSERT INTO licencias (fecha,cliente,codigo_pc,clave) VALUES ('fecha',?,?,?)"
@@ -274,4 +274,56 @@ test('un fallo de persistencia revierte también la licencia antes de reintentar
   await api.webhook(...evento);
   assert.equal(f.db.prepare('SELECT COUNT(*) n FROM licencias').get().n, 2);
   assert.equal((await api.estado(compra)).estado, 'licencia_generada');
+});
+
+test('el correo de respaldo se encola una vez y se recupera tras un fallo o reinicio', async t => {
+  const solicitudes = [];
+  const f = armar(t, {
+    POLAR_EMAIL_ENABLED: 'true', RESEND_API_KEY: 'mock',
+    POLAR_EMAIL_FROM: 'optiMAX <licencias@example.invalid>',
+    POLAR_EMAIL_REPLY_TO: 'soporte@example.invalid',
+  }, async (url, req) => {
+    solicitudes.push({ url, id: req.headers['Idempotency-Key'], datos: JSON.parse(req.body) });
+    if (solicitudes.length === 1) throw new Error('mock timeout');
+    return new Response('{}', { status: 200 });
+  });
+  const api = f.servicio();
+  const compra = await api.checkout(f.solicitud());
+  await api.procesarCorreos();
+  assert.equal(solicitudes.length, 0);
+  const evento = f.evento('order.paid', f.pago());
+  await Promise.all([api.webhook(...evento), api.webhook(...evento)]);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM polar_correos').get().n, 1);
+  await api.procesarCorreos();
+  assert.equal(solicitudes.length, 1);
+  const licencia = await api.estado(compra);
+  assert.equal(licencia.estado, 'licencia_generada');
+
+  f.proveedor.fecha += 65000;
+  const nuevo = f.servicio();
+  await nuevo.procesarCorreos();
+  await nuevo.procesarCorreos();
+  assert.equal(solicitudes.length, 2);
+  assert.deepEqual(solicitudes[0], solicitudes[1]);
+  const { url, datos } = solicitudes[1];
+  assert.equal(url, 'https://api.resend.com/emails');
+  assert.deepEqual(datos.to, ['prueba@example.invalid']);
+  assert.equal(datos.reply_to, 'soporte@example.invalid');
+  assert.ok(datos.text.includes(licencia.clave));
+  assert.ok(datos.text.includes(f.codigo));
+  assert.equal(f.db.prepare('SELECT estado FROM polar_correos').get().estado, 'aceptado');
+});
+
+test('un pago de prueba nunca encola un correo de cliente', async t => {
+  const f = armar(t, {
+    POLAR_EMAIL_ENABLED: 'true', RESEND_API_KEY: 'mock', POLAR_EMAIL_FROM: 'licencias@example.invalid',
+    POLAR_ENABLED: 'false', POLAR_TEST_ENABLED: 'true', POLAR_TEST_TOKEN: token(),
+    POLAR_TEST_DISCOUNT_ID: uuid(), POLAR_TEST_DISCOUNT_CENTS: '4900',
+  }, () => assert.fail('Se intentó enviar un correo durante una prueba'));
+  const api = f.servicio();
+  const compra = await api.checkout(f.solicitud(), f.env.POLAR_TEST_TOKEN);
+  await api.webhook(...f.evento('order.paid', f.pago()));
+  await api.procesarCorreos();
+  assert.equal((await api.estado(compra)).estado, 'licencia_generada');
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM polar_correos').get().n, 0);
 });

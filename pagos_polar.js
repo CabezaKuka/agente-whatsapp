@@ -2,6 +2,7 @@
 'use strict';
 const { createHash, createHmac, randomUUID, randomBytes, timingSafeEqual } = require('node:crypto');
 const lic = require('./licencias');
+const { crearCorreosPolar, migrarCorreosPolar } = require('./correos_polar');
 
 const ENTORNO = 'production';
 const PRODUCTO = 'optimax_pc';
@@ -27,6 +28,7 @@ function migrarPolar(db) {
     'checkout_url TEXT, vence TEXT, consultada TEXT, creada TEXT NOT NULL, pagada TEXT, activada TEXT, actualizado TEXT NOT NULL, ' +
     'error TEXT, reembolso TEXT, UNIQUE (entorno, polar_checkout_id), UNIQUE (entorno, polar_order_id))'
   );
+  migrarCorreosPolar(db);
 }
 
 class FalloPolar extends Error {
@@ -66,7 +68,8 @@ function verificarFirma(raw, headers, secret, ahora) {
 }
 
 function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar = fetch,
-  firmar = lic.generarClave, ahora = Date.now, registrar = console.warn, avisarReembolso }) {
+  firmar = lic.generarClave, ahora = Date.now, registrar = console.warn, avisarReembolso, fetchCorreo }) {
+  const correos = crearCorreosPolar({ db, env, ahora, registrar, fetchCorreo });
   const productoId = env.POLAR_OPTIMAX_PC_PRODUCT_ID;
   const secret = env.POLAR_WEBHOOK_SECRET;
   const configurado = env.POLAR_ENVIRONMENT === ENTORNO && UUID.test(productoId || '') &&
@@ -275,6 +278,7 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
             'polar_price_id=?, importe_pagado=?, email=?, licencia_id=?, pagada=?, actualizado=?, error=NULL WHERE id=?')
             .run(pago.id, sesion.id, sesion.product_price_id, pago.total_amount, pago.customer?.email || null,
               licenciaId, fecha(), fecha(), id);
+          correos.encolar(orden, pago.customer?.email);
         }
       }
       db.exec('COMMIT');
@@ -380,7 +384,7 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
   }
 
   return { disponible: token => ({ disponible: habilitado || permitePrueba(token) }),
-    checkout, estado, webhook, confirmada };
+    checkout, estado, webhook, confirmada, iniciarCorreos: correos.iniciar, procesarCorreos: correos.procesar };
 }
 
 function instalarPolar(app, express, servicio) {
