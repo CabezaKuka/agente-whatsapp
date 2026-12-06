@@ -71,3 +71,22 @@ Railway puede mandar una copia de la clave al correo que el cliente usó en Pola
 Las sesiones nuevas muestran el campo de cupón en Polar. El precio base de optiMAX PC sigue en 49 USD. En Catalog → Discounts, creá un descuento de importe fijo de 44 USD, asignalo únicamente al producto optiMAX PC, definí un código para el comprador y fijá una fecha de vencimiento y un límite de usos. El precio queda en 5 USD antes de los impuestos que correspondan. Compartí el código con los clientes de la promoción. El código por sí solo no restringe el país de quien lo usa.
 
 Railway compara el descuento de la sesión autenticada de Polar con el de la orden pagada. Las órdenes abiertas antes del despliegue y las compras privadas de prueba conservan la validación original. Los cupones públicos no afectan la entrega del correo de respaldo si está configurado. [Descuentos en Polar](https://polar.sh/features/discounts)
+
+## SignForge Pro en el mismo servicio
+
+Usá el servicio y volumen existentes. Los dos productos comparten el token de Polar, el entorno de producción y el endpoint /polar/webhook, incluido su secreto. En **Variables** de agente-whatsapp agregá:
+
+| Variable nueva | Valor |
+| --- | --- |
+| POLAR_SIGNFORGE_ENABLED | false durante el despliegue inicial. Cambialo a true para habilitar ventas de SignForge. |
+| POLAR_SIGNFORGE_PRODUCT_ID | UUID del producto de pago único SignForge Pro en la misma organización de Polar. |
+| POLAR_SIGNFORGE_PRICE_MINOR | Precio base sin cupones ni impuestos, en unidades menores de la moneda. |
+| POLAR_SIGNFORGE_CURRENCY | Código de moneda en minúsculas, por ejemplo usd. |
+| SIGNFORGE_PRIVATE_KEY | PEM privado del par Ed25519 de SignForge. |
+| SIGNFORGE_PUBLIC_KEY | Clave pública base64 del mismo par, idéntica a la incluida en el ejecutable. |
+
+Respaldá el volumen antes de desplegar la rama aprobada. La migración crea una tabla para las claves de SignForge. Las órdenes existentes y las claves de optiMAX siguen usando sus tablas actuales. Los cupones privados de optiMAX siguen asociados a optiMAX.
+
+Configurá el ejecutable de SignForge con el origen HTTPS actual de agente-whatsapp y la clave pública de SignForge. Con POLAR_SIGNFORGE_ENABLED=false, comprobá que GET /polar/disponible conserva la disponibilidad previa de optiMAX y que GET /polar/disponible?producto=signforge_pro responde false. Después de habilitar SignForge, consultá esa misma URL y esperá true. Probá el importe en el checkout de SignForge y la emisión de una clave para la PC indicada con una compra de producción autorizada.
+
+Para pausar SignForge, cambiá solamente POLAR_SIGNFORGE_ENABLED a false. Conservá su configuración de producto, par de firma, webhook y volumen para que las órdenes iniciadas puedan finalizar. Las claves instaladas siguen funcionando offline.

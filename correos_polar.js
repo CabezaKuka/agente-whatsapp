@@ -38,19 +38,23 @@ function crearCorreosPolar({ db, env, ahora, registrar, fetchCorreo = fetch }) {
   }
 
   async function enviar(orden) {
+    const signforge = orden.producto === 'signforge_pro';
+    const producto = signforge ? 'SignForge' : 'optiMAX';
+    const plan = signforge ? 'SignForge Pro' : 'optiMAX PRO';
     const texto = [
       'Hola ' + orden.cliente + ',',
       '',
-      'Tu compra de optiMAX PRO se confirmó. Guardá esta clave de respaldo:',
+      'Tu compra de ' + plan + ' se confirmó. Guardá esta clave de respaldo:',
       '',
       orden.clave,
       '',
       'Código de esta PC: ' + orden.codigo_dispositivo,
       '',
-      'Si necesitás activarla manualmente, abrí optiMAX en esa PC, entrá en Activar PRO, pegá la clave y pulsá Activar.',
+      'Si necesitás activarla manualmente, abrí ' + producto + ' en esa PC, entrá en ' +
+        (signforge ? 'Activar Pro, pegá la clave y pulsá Activar clave.' : 'Activar PRO, pegá la clave y pulsá Activar.'),
       'Si ya estás en PRO, podés guardar este correo para usarlo más adelante.',
       '',
-      'GMSoftware · optiMAX',
+      'GMSoftware · ' + producto,
     ].join('\n');
     const r = await fetchCorreo('https://api.resend.com/emails', {
       method: 'POST',
@@ -59,12 +63,12 @@ function crearCorreosPolar({ db, env, ahora, registrar, fetchCorreo = fetch }) {
       headers: {
         Authorization: 'Bearer ' + apiKey,
         'Content-Type': 'application/json',
-        'Idempotency-Key': 'optimax-licencia/' + orden.orden_id,
+        'Idempotency-Key': (signforge ? 'signforge-licencia/' : 'optimax-licencia/') + orden.orden_id,
       },
       body: JSON.stringify({
         from: orden.remitente,
         to: [orden.email],
-        subject: 'Tu licencia de optiMAX PRO',
+        subject: 'Tu licencia de ' + plan,
         text: texto,
         ...(orden.responder_a ? { reply_to: orden.responder_a } : {}),
       }),
@@ -78,9 +82,12 @@ function crearCorreosPolar({ db, env, ahora, registrar, fetchCorreo = fetch }) {
     procesando = true;
     try {
       const correos = db.prepare(
-        'SELECT c.*, o.cliente, o.email, o.codigo_dispositivo, o.estado AS orden_estado, l.clave ' +
-        'FROM polar_correos c JOIN polar_ordenes o ON o.id=c.orden_id JOIN licencias l ON l.id=o.licencia_id ' +
-        "WHERE c.estado='pendiente' AND c.siguiente<=? ORDER BY c.siguiente LIMIT 5"
+        'SELECT c.*, o.producto, o.cliente, o.email, o.codigo_dispositivo, o.estado AS orden_estado, ' +
+        'COALESCE(l.clave, s.clave) AS clave ' +
+        'FROM polar_correos c JOIN polar_ordenes o ON o.id=c.orden_id ' +
+        'LEFT JOIN licencias l ON l.id=o.licencia_id LEFT JOIN polar_signforge_licencias s ON s.orden_id=o.id ' +
+        "WHERE c.estado='pendiente' AND c.siguiente<=? AND (l.clave IS NOT NULL OR s.clave IS NOT NULL) " +
+        'ORDER BY c.siguiente LIMIT 5'
       ).all(ahora());
 
       for (const correo of correos) {

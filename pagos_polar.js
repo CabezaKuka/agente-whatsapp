@@ -2,10 +2,13 @@
 'use strict';
 const { createHash, createHmac, randomUUID, randomBytes, timingSafeEqual } = require('node:crypto');
 const lic = require('./licencias');
+const { crearFirmador } = require('./licencias_signforge');
 const { crearCorreosPolar, migrarCorreosPolar } = require('./correos_polar');
 
 const ENTORNO = 'production';
 const PRODUCTO = 'optimax_pc';
+const SIGNFORGE = 'signforge_pro';
+const METADATA_ORDEN = { [PRODUCTO]: 'optimax_orden', [SIGNFORGE]: 'signforge_orden' };
 const PRECIO = 4900;
 const MONEDA = 'usd';
 const API = 'https://api.polar.sh/v1';
@@ -33,7 +36,13 @@ function migrarPolar(db) {
   if (!columnas.some(c => c.name === 'permite_cupon')) {
     db.exec('ALTER TABLE polar_ordenes ADD COLUMN permite_cupon INTEGER NOT NULL DEFAULT 0');
   }
+  db.exec('CREATE TABLE IF NOT EXISTS polar_signforge_licencias (' +
+    'orden_id TEXT PRIMARY KEY REFERENCES polar_ordenes(id), clave TEXT NOT NULL)');
   migrarCorreosPolar(db);
+}
+
+function emitida(orden) {
+  return Boolean(orden.producto === SIGNFORGE ? orden.pagada : orden.licencia_id);
 }
 
 class FalloPolar extends Error {
@@ -75,14 +84,29 @@ function verificarFirma(raw, headers, secret, ahora) {
 function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar = fetch,
   firmar = lic.generarClave, ahora = Date.now, registrar = console.warn, avisarReembolso, fetchCorreo }) {
   const correos = crearCorreosPolar({ db, env, ahora, registrar, fetchCorreo });
-  const productoId = env.POLAR_OPTIMAX_PC_PRODUCT_ID;
   const secret = env.POLAR_WEBHOOK_SECRET;
-  const configurado = env.POLAR_ENVIRONMENT === ENTORNO && UUID.test(productoId || '') &&
-    Boolean(env.POLAR_ACCESS_TOKEN && secret);
-  const habilitado = configurado && env.POLAR_ENABLED === 'true';
+  const conectado = env.POLAR_ENVIRONMENT === ENTORNO && Boolean(env.POLAR_ACCESS_TOKEN && secret);
+  const optimaxId = env.POLAR_OPTIMAX_PC_PRODUCT_ID;
+  const optimax = { id: optimaxId, precio: PRECIO, moneda: MONEDA, firmar,
+    configurado: conectado && UUID.test(optimaxId || ''), habilitado: env.POLAR_ENABLED === 'true' };
+  const signforgeId = env.POLAR_SIGNFORGE_PRODUCT_ID;
+  const precio = Number(env.POLAR_SIGNFORGE_PRICE_MINOR);
+  const moneda = env.POLAR_SIGNFORGE_CURRENCY;
+  const signforge = { id: signforgeId, precio, moneda, habilitado: env.POLAR_SIGNFORGE_ENABLED === 'true',
+    configurado: conectado && UUID.test(signforgeId || '') && signforgeId.toLowerCase() !== optimaxId?.toLowerCase() &&
+      /^\d+$/.test(env.POLAR_SIGNFORGE_PRICE_MINOR || '') && Number.isSafeInteger(precio) && precio > 0 &&
+      /^[a-z]{3}$/.test(moneda || '') };
+  if (signforge.configurado) {
+    try {
+      signforge.firmar = crearFirmador(env.SIGNFORGE_PRIVATE_KEY, env.SIGNFORGE_PUBLIC_KEY);
+    } catch {
+      registrar('[Polar] claves_signforge_invalidas');
+    }
+  }
+  const productos = new Map([[PRODUCTO, optimax], [SIGNFORGE, signforge]]);
   const descuentoId = env.POLAR_TEST_DISCOUNT_ID;
   const descuento = Number(env.POLAR_TEST_DISCOUNT_CENTS);
-  const testConfigurado = configurado && env.POLAR_TEST_ENABLED === 'true' &&
+  const testConfigurado = optimax.configurado && env.POLAR_TEST_ENABLED === 'true' &&
     TOKEN.test(env.POLAR_TEST_TOKEN || '') && UUID.test(descuentoId || '') &&
     /^\d+$/.test(env.POLAR_TEST_DISCOUNT_CENTS || '') && descuento > 0 && descuento <= PRECIO;
   const fecha = () => new Date(ahora()).toISOString();
@@ -90,6 +114,15 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
   const porSolicitud = nonce => db.prepare('SELECT * FROM polar_ordenes WHERE solicitud_hash=? AND entorno=?')
     .get(hash(nonce), ENTORNO);
   const consultas = new Map();
+
+  function ordenDeEvento(datos) {
+    const meta = datos?.metadata;
+    if (!meta || Boolean(meta.optimax_orden) === Boolean(meta.signforge_orden)) return null;
+    const producto = meta.optimax_orden ? PRODUCTO : SIGNFORGE;
+    const id = meta[METADATA_ORDEN[producto]];
+    const orden = typeof id === 'string' && UUID.test(id) && porId(id);
+    return orden?.producto === producto ? orden : null;
+  }
 
   function permitePrueba(token) {
     return testConfigurado && typeof token === 'string' && TOKEN.test(token) &&
@@ -138,9 +171,11 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
   function respuestaOrden(orden) {
     const r = { estado: orden.estado, checkout_url: null };
     if (orden.estado === 'esperando_pago' && Date.parse(orden.vence) > ahora()) r.checkout_url = orden.checkout_url;
-    if (orden.estado === 'creando' && orden.error) r.aviso = orden.error;
+    if (orden.error && (orden.estado === 'creando' || orden.producto === SIGNFORGE)) r.aviso = orden.error;
     if (['licencia_generada', 'activada'].includes(orden.estado)) {
-      const licencia = db.prepare('SELECT clave FROM licencias WHERE id=?').get(orden.licencia_id);
+      const licencia = orden.producto === SIGNFORGE ?
+        db.prepare('SELECT clave FROM polar_signforge_licencias WHERE orden_id=?').get(orden.id) :
+        db.prepare('SELECT clave FROM licencias WHERE id=?').get(orden.licencia_id);
       if (!licencia) throw new FalloPolar('licencia_no_disponible', 503);
       Object.assign(r, { nombre: orden.cliente, codigo: orden.codigo_dispositivo, clave: licencia.clave });
     }
@@ -162,7 +197,8 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
   function coincideCheckout(orden, sesion) {
     return UUID.test(sesion?.id || '') &&
       (!orden.polar_checkout_id || orden.polar_checkout_id === sesion.id) &&
-      UUID.test(sesion.organization_id || '') && sesion.metadata?.optimax_orden === orden.id && sesion.product_id === orden.polar_product_id &&
+      UUID.test(sesion.organization_id || '') && sesion.metadata?.[METADATA_ORDEN[orden.producto]] === orden.id &&
+      sesion.product_id === orden.polar_product_id &&
       UUID.test(sesion.product_price_id || '') &&
       (!orden.polar_price_id || orden.polar_price_id === sesion.product_price_id) &&
       sesion.product?.is_recurring === false &&
@@ -180,9 +216,14 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
   }
 
   async function checkout(datos, tokenPrueba) {
-    const prueba = permitePrueba(tokenPrueba);
-    if (!configurado) throw new FalloPolar('tarjeta_no_disponible', 403);
-    if (datos?.producto !== PRODUCTO) throw new FalloPolar('producto_invalido');
+    const producto = datos?.producto;
+    const config = productos.get(producto);
+    if (!config) {
+      if (!optimax.configurado) throw new FalloPolar('tarjeta_no_disponible', 403);
+      throw new FalloPolar('producto_invalido');
+    }
+    const prueba = producto === PRODUCTO && permitePrueba(tokenPrueba);
+    if (!config.configurado) throw new FalloPolar('tarjeta_no_disponible', 403);
     if (typeof datos.nombre !== 'string' || /[\p{Cc}\p{Cf}]/u.test(datos.nombre)) throw new FalloPolar('nombre_invalido');
     const nombre = lic.normalizarNombre(datos.nombre);
     if (!nombre || Buffer.byteLength(nombre) > 80) throw new FalloPolar('nombre_invalido');
@@ -197,7 +238,7 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
     if (typeof nonce !== 'string' || !TOKEN.test(nonce)) throw new FalloPolar('solicitud_invalida');
 
     let orden = porSolicitud(nonce);
-    if (orden && (orden.cliente !== nombre || orden.codigo_dispositivo !== codigo)) {
+    if (orden && (orden.producto !== producto || orden.cliente !== nombre || orden.codigo_dispositivo !== codigo)) {
       throw new FalloPolar('solicitud_en_uso', 409);
     }
 
@@ -205,9 +246,11 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
     // La solicitud aleatoria permite recuperar la orden si se pierde la primera respuesta.
     // Ni la solicitud ni el token que deriva Railway quedan en claro en SQLite.
     const token = createHmac('sha256', Buffer.from(nonce, 'base64url'))
-      .update('optimax/polar/production/' + id).digest('base64url');
+      .update((producto === SIGNFORGE ? 'signforge' : 'optimax') + '/polar/production/' + id).digest('base64url');
     if (orden) return { orden: id, token, ...respuestaOrden(orden) };
-    if ((!habilitado || tokenPrueba) && !prueba) throw new FalloPolar('tarjeta_no_disponible', 403);
+    if ((!config.habilitado || !config.firmar || tokenPrueba) && !prueba) {
+      throw new FalloPolar('tarjeta_no_disponible', 403);
+    }
     if (prueba && db.prepare(
       "SELECT 1 FROM polar_ordenes WHERE entorno=? AND polar_discount_id=? AND estado NOT IN ('error','cancelada','vencida')"
     ).get(ENTORNO, descuentoId)) throw new FalloPolar('prueba_ya_emitida', 409);
@@ -215,19 +258,19 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
     db.prepare("INSERT INTO polar_ordenes (id, solicitud_hash, token_hash, producto, cliente, codigo_dispositivo, " +
       "entorno, polar_product_id, polar_discount_id, descuento_esperado, importe_esperado, moneda, " +
       "permite_cupon, estado, creada, actualizado) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'creando',?,?)")
-      .run(id, hash(nonce), hash(token), PRODUCTO, nombre, codigo, ENTORNO, productoId,
-        prueba ? descuentoId : null, prueba ? descuento : 0, PRECIO, MONEDA, prueba ? 0 : 1, fecha(), fecha());
+      .run(id, hash(nonce), hash(token), producto, nombre, codigo, ENTORNO, config.id,
+        prueba ? descuentoId : null, prueba ? descuento : 0, config.precio, config.moneda, prueba ? 0 : 1, fecha(), fecha());
 
     orden = porId(id);
     try {
       const sesion = await api('/checkouts/', {
-        products: [productoId],
-        currency: MONEDA,
+        products: [config.id],
+        currency: config.moneda,
         allow_discount_codes: Boolean(orden.permite_cupon),
         allow_trial: false,
         customer_name: nombre,
-        metadata: { optimax_orden: id },
-        ...(env.POLAR_SUCCESS_URL ? { success_url: env.POLAR_SUCCESS_URL } : {}),
+        metadata: { [METADATA_ORDEN[producto]]: id },
+        ...(producto === PRODUCTO && env.POLAR_SUCCESS_URL ? { success_url: env.POLAR_SUCCESS_URL } : {}),
         ...(prueba ? { discount_id: descuentoId } : {}),
       });
       if (!guardarSesion(porId(id), sesion)) throw new FalloPolar('polar_precio_o_checkout_invalido', 503);
@@ -243,7 +286,7 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
 
   function coincidePago(orden, pago, sesion) {
     if (!coincideCheckout(orden, sesion) || !UUID.test(pago.id || '') ||
-        pago.metadata?.optimax_orden !== orden.id ||
+        pago.metadata?.[METADATA_ORDEN[orden.producto]] !== orden.id ||
         pago.checkout_id !== sesion.id || pago.product_id !== orden.polar_product_id ||
         pago.currency !== orden.moneda || pago.subscription_id != null ||
         pago.customer?.organization_id !== sesion.organization_id ||
@@ -261,14 +304,13 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
   }
 
   async function procesarPago(pago, reembolso = false, sesionConfirmada = null) {
-    const id = pago?.metadata?.optimax_orden;
-    if (!UUID.test(id || '')) return;
-    let orden = porId(id);
+    let orden = ordenDeEvento(pago);
     if (!orden || !UUID.test(pago.checkout_id || '') || pago.product_id !== orden.polar_product_id ||
         (orden.polar_order_id && orden.polar_order_id !== pago.id)) return;
+    const id = orden.id;
     const totalReembolsado = pago.status === 'refunded';
     if (reembolso ? (!totalReembolsado && pago.status !== 'partially_refunded') :
-      (pago.paid !== true || pago.status !== 'paid' || orden.licencia_id || orden.estado === 'reembolsada')) return;
+      (pago.paid !== true || pago.status !== 'paid' || emitida(orden) || orden.estado === 'reembolsada')) return;
 
     const sesion = sesionConfirmada || await api('/checkouts/' + pago.checkout_id);
     if (!coincidePago(orden, pago, sesion)) {
@@ -288,9 +330,16 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
             .run(totalReembolsado ? 'reembolsada' : orden.estado, pago.status, pago.id, sesion.id,
               sesion.product_price_id, fecha(), id);
           avisar = true;
-        } else if (!reembolso && !orden.licencia_id && orden.estado !== 'reembolsada') {
-          const clave = firmar(orden.cliente, orden.codigo_dispositivo);
-          const licenciaId = insertLicencia({ cliente: orden.cliente, codigo: orden.codigo_dispositivo, clave });
+        } else if (!reembolso && !emitida(orden) && orden.estado !== 'reembolsada') {
+          let licenciaId = null;
+          if (orden.producto === SIGNFORGE) {
+            if (!signforge.firmar) throw new FalloPolar('firma_signforge_no_disponible', 503);
+            const clave = signforge.firmar(orden.cliente, orden.codigo_dispositivo, ahora());
+            db.prepare('INSERT INTO polar_signforge_licencias (orden_id, clave) VALUES (?,?)').run(id, clave);
+          } else {
+            const clave = firmar(orden.cliente, orden.codigo_dispositivo);
+            licenciaId = insertLicencia({ cliente: orden.cliente, codigo: orden.codigo_dispositivo, clave });
+          }
           db.prepare("UPDATE polar_ordenes SET estado='licencia_generada', polar_order_id=?, polar_checkout_id=?, " +
             'polar_price_id=?, importe_pagado=?, email=?, licencia_id=?, pagada=?, actualizado=?, error=NULL WHERE id=?')
             .run(pago.id, sesion.id, sesion.product_price_id, pago.total_amount, pago.customer?.email || null,
@@ -305,7 +354,7 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
     }
     if (avisar) {
       registrar('[Polar] reembolso ' + pago.status + ' orden ' + id);
-      if (avisarReembolso) Promise.resolve().then(() => avisarReembolso(id, pago.status))
+      if (avisarReembolso) Promise.resolve().then(() => avisarReembolso(id, pago.status, orden.producto))
         .catch(() => registrar('[Polar] aviso_reembolso_no_enviado'));
     }
   }
@@ -339,7 +388,7 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
       if (!Array.isArray(lista.items) || !Number.isInteger(lista.pagination?.max_page)) {
         throw new FalloPolar('polar_respuesta_invalida', 503);
       }
-      const sesion = lista.items.find(item => item.metadata?.optimax_orden === orden.id);
+      const sesion = lista.items.find(item => item.metadata?.[METADATA_ORDEN[orden.producto]] === orden.id);
       if (sesion) {
         if (!guardarSesion(porId(orden.id), sesion)) throw new FalloPolar('polar_respuesta_invalida', 503);
         return;
@@ -355,7 +404,7 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
 
   async function estado(datos) {
     const orden = autenticar(datos);
-    if (configurado && ['esperando_pago', 'creando'].includes(orden.estado)) {
+    if (productos.get(orden.producto)?.configurado && ['esperando_pago', 'creando'].includes(orden.estado)) {
       let pendiente = consultas.get(orden.id);
       const vencida = Date.parse(orden.vence) <= ahora();
       const ultima = Date.parse(orden.consultada || orden.creada);
@@ -372,7 +421,7 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
   }
 
   async function webhook(raw, headers) {
-    if (!configurado) throw new FalloPolar('polar_no_configurado', 503);
+    if (!optimax.configurado && !signforge.configurado) throw new FalloPolar('polar_no_configurado', 503);
     if (!verificarFirma(raw, headers, secret, ahora())) throw new FalloPolar('firma_invalida', 401);
     let evento;
     try {
@@ -384,10 +433,10 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
     if (evento?.type === 'order.paid') await procesarPago(data);
     else if (evento?.type === 'order.refunded') await procesarPago(data, true);
     else if (['checkout.created', 'checkout.expired'].includes(evento?.type)) {
-      const id = data?.metadata?.optimax_orden;
-      const orden = UUID.test(id || '') && porId(id);
-      if (orden && guardarSesion(orden, data) && evento.type === 'checkout.expired' && !orden.licencia_id && !TERMINALES.has(orden.estado)) {
-        await reconciliar(porId(id));
+      const orden = ordenDeEvento(data);
+      if (orden && guardarSesion(orden, data) && evento.type === 'checkout.expired' &&
+          !emitida(orden) && !TERMINALES.has(orden.estado)) {
+        await reconciliar(porId(orden.id));
       }
     }
     return { recibido: true };
@@ -400,7 +449,13 @@ function crearServicioPolar({ db, insertLicencia, env = process.env, fetchPolar 
     return { estado: porId(orden.id).estado };
   }
 
-  return { disponible: token => ({ disponible: habilitado || permitePrueba(token) }),
+  function disponible(token, producto = PRODUCTO) {
+    const config = productos.get(producto);
+    const activa = Boolean(config?.configurado && config.habilitado && config.firmar);
+    return { disponible: activa || (producto === PRODUCTO && permitePrueba(token)) };
+  }
+
+  return { disponible,
     checkout, estado, webhook, confirmada, iniciarCorreos: correos.iniciar, procesarCorreos: correos.procesar };
 }
 
@@ -445,7 +500,8 @@ function instalarPolar(app, express, servicio) {
   router.post('/webhook', express.raw({ type: 'application/json', limit: '256kb', inflate: false }),
     manejar(req => servicio.webhook(req.body, req.headers)));
   router.use(express.json({ limit: '4kb', inflate: false }));
-  router.get('/disponible', limite('disponible', 120), manejar(req => servicio.disponible(req.get('X-OPTIMAX-Polar-Test'))));
+  router.get('/disponible', limite('disponible', 120),
+    manejar(req => servicio.disponible(req.get('X-OPTIMAX-Polar-Test'), req.query.producto)));
   router.post('/checkout', limite('checkout', 12), manejar(req => servicio.checkout(req.body, req.get('X-OPTIMAX-Polar-Test'))));
   router.post('/estado', limite('estado', 120), manejar(req => servicio.estado(req.body)));
   router.post('/activacion-confirmada', limite('estado', 120), manejar(req => servicio.confirmada(req.body)));

@@ -37,7 +37,8 @@ const servicioPolar = crearServicioPolar({
   db: dbPolar,
   insertLicencia,
   avisarReembolso: /^\d{8,15}$/.test(adminPolar || '') ?
-    (orden, estado) => enviarMensaje(adminPolar, 'Reembolso Polar (' + estado + '). Orden optiMAX: ' + orden) :
+    (orden, estado, producto) => enviarMensaje(adminPolar, 'Reembolso Polar (' + estado + '). Orden ' +
+      (producto === 'signforge_pro' ? 'SignForge' : 'optiMAX') + ': ' + orden) :
     undefined,
 });
 instalarPolar(app, express, servicioPolar);

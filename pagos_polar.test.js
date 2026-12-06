@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
-const { createHmac, generateKeyPairSync, randomBytes, randomUUID } = require('node:crypto');
+const { createHmac, generateKeyPairSync, randomBytes, randomUUID, verify } = require('node:crypto');
 const lic = require('./licencias');
 const { crearServicioPolar, migrarPolar } = require('./pagos_polar');
 
@@ -35,7 +35,7 @@ function armar(t, opciones = {}, fetchCorreo) {
   };
   const proveedor = {
     sesion: null, pedidos: 0, obtener: [], rechazar: null, perderRespuesta: false,
-    lista: [], listadoSesiones: [], emitir: 0,
+    sesiones: new Map(), lista: [], listadoSesiones: [], emitir: 0,
     fecha: Date.parse('2026-12-01T17:00:00Z'),
   };
   const avisos = [];
@@ -49,26 +49,30 @@ function armar(t, opciones = {}, fetchCorreo) {
       proveedor.pedidos++;
       if (proveedor.rechazar) return new Response('{}', { status: proveedor.rechazar });
       const b = JSON.parse(req.body);
-      assert.deepEqual(b.products, [producto]);
+      const deSignForge = b.products[0] === env.POLAR_SIGNFORGE_PRODUCT_ID;
+      const importe = deSignForge ? Number(env.POLAR_SIGNFORGE_PRICE_MINOR) : 4900;
+      assert.deepEqual(b.products, [deSignForge ? env.POLAR_SIGNFORGE_PRODUCT_ID : producto]);
+      assert.equal(b.currency, deSignForge ? env.POLAR_SIGNFORGE_CURRENCY : 'usd');
       assert.equal(b.allow_discount_codes, !b.discount_id);
       assert.equal(b.success_url, undefined);
       const descuento = b.discount_id ? Number(env.POLAR_TEST_DISCOUNT_CENTS) : 0;
       proveedor.sesion = {
         id: uuid(), url: 'https://polar.sh/checkout/polar_c_mock',
         expires_at: new Date(proveedor.fecha + 60000).toISOString(), status: 'open',
-        metadata: b.metadata, product_id: producto, product_price_id: idPrecio,
+        metadata: b.metadata, product_id: b.products[0], product_price_id: idPrecio,
         product: { is_recurring: false }, allow_discount_codes: b.allow_discount_codes,
-        currency: 'usd', discount_id: b.discount_id || null,
-        organization_id: organization, amount: 4900, discount_amount: descuento,
-        tax_amount: null, net_amount: 4900 - descuento, total_amount: 4900 - descuento,
+        currency: b.currency, discount_id: b.discount_id || null,
+        organization_id: organization, amount: importe, discount_amount: descuento,
+        tax_amount: null, net_amount: importe - descuento, total_amount: importe - descuento,
       };
+      proveedor.sesiones.set(proveedor.sesion.id, proveedor.sesion);
       if (proveedor.perderRespuesta) throw new Error('mock timeout');
       return Response.json(proveedor.sesion, { status: 201 });
     }
     proveedor.obtener.push(url);
     if (url.includes('/orders/')) return Response.json({ items: proveedor.lista, pagination: { max_page: 1 } });
     if (url.includes('/checkouts/?')) return Response.json({ items: proveedor.listadoSesiones, pagination: { max_page: 1 } });
-    return Response.json(proveedor.sesion);
+    return Response.json(proveedor.sesiones.get(url.split('/').at(-1)) || proveedor.sesion);
   }
 
   function firmar(nombre, dispositivo) {
@@ -97,18 +101,17 @@ function armar(t, opciones = {}, fetchCorreo) {
     return { producto: 'optimax_pc', nombre: 'Corte Ejemplo', codigo, solicitud: token(), ...cambios };
   }
 
-  function pago({ impuesto = 0, inclusivo = false, ...campos } = {}) {
-    const sesion = proveedor.sesion;
+  function pago({ impuesto = 0, inclusivo = false, sesion = proveedor.sesion, ...campos } = {}) {
     sesion.status = 'succeeded';
     sesion.tax_behavior = inclusivo ? 'inclusive' : 'exclusive';
     sesion.tax_amount = impuesto;
-    sesion.net_amount = 4900 - sesion.discount_amount - (inclusivo ? impuesto : 0);
+    sesion.net_amount = sesion.amount - sesion.discount_amount - (inclusivo ? impuesto : 0);
     sesion.total_amount = sesion.net_amount + impuesto;
     return {
-      id: uuid(), checkout_id: sesion.id, status: 'paid', paid: true, currency: 'usd',
-      product_id: producto, metadata: sesion.metadata, discount_id: sesion.discount_id,
+      id: uuid(), checkout_id: sesion.id, status: 'paid', paid: true, currency: sesion.currency,
+      product_id: sesion.product_id, metadata: sesion.metadata, discount_id: sesion.discount_id,
       customer: { organization_id: organization, email: 'prueba@example.invalid' },
-      items: [{ product_price_id: idPrecio }], subtotal_amount: 4900, discount_amount: sesion.discount_amount,
+      items: [{ product_price_id: idPrecio }], subtotal_amount: sesion.amount, discount_amount: sesion.discount_amount,
       net_amount: sesion.net_amount, total_amount: sesion.total_amount, tax_amount: impuesto, ...campos,
     };
   }
@@ -125,6 +128,83 @@ function armar(t, opciones = {}, fetchCorreo) {
 
   return { servicio, db, proveedor, solicitud, evento, pago, env, codigo, publica, avisos };
 }
+
+function configurarSignForge() {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  return { publicKey, env: {
+    POLAR_SIGNFORGE_ENABLED: 'true',
+    POLAR_SIGNFORGE_PRODUCT_ID: uuid(),
+    POLAR_SIGNFORGE_PRICE_MINOR: '3900',
+    POLAR_SIGNFORGE_CURRENCY: 'usd',
+    SIGNFORGE_PRIVATE_KEY: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+    SIGNFORGE_PUBLIC_KEY: Buffer.from(publicKey.export({ format: 'jwk' }).x, 'base64url').toString('base64'),
+  } };
+}
+
+test('un webhook procesa SignForge y una compra previa de optiMAX, con claves y correos por producto', async t => {
+  const respaldo = [];
+  const sfg = configurarSignForge();
+  const f = armar(t, {
+    ...sfg.env,
+    POLAR_EMAIL_ENABLED: 'true', RESEND_API_KEY: 'mock', POLAR_EMAIL_FROM: 'licencias@example.invalid',
+  }, async (_url, opciones) => {
+    respaldo.push({ ...JSON.parse(opciones.body), idempotencia: opciones.headers['Idempotency-Key'] });
+    return new Response(null, { status: 201 });
+  });
+  const pedido = f.solicitud();
+  const optimax = await f.servicio({ ...f.env, POLAR_SIGNFORGE_PRODUCT_ID: undefined }).checkout(pedido);
+  const sesionOptimax = f.proveedor.sesion;
+  const api = f.servicio();
+  assert.equal(api.disponible().disponible, true);
+  assert.equal(api.disponible(undefined, 'signforge_pro').disponible, true);
+  assert.equal((await api.checkout(pedido)).token, optimax.token);
+  await assert.rejects(api.checkout({ ...pedido, producto: 'signforge_pro' }), /solicitud_en_uso/);
+  const signforge = await api.checkout(f.solicitud({ producto: 'signforge_pro' }));
+  assert.deepEqual(f.proveedor.sesion.metadata, { signforge_orden: signforge.orden });
+  const pagoSfg = f.pago();
+  await api.webhook(...f.evento('order.paid', { ...pagoSfg, product_id: f.env.POLAR_OPTIMAX_PC_PRODUCT_ID }));
+  await api.webhook(...f.evento('order.paid', { ...pagoSfg, metadata: { optimax_orden: signforge.orden } }));
+  assert.equal((await api.estado(signforge)).estado, 'esperando_pago');
+
+  const pagoOptimax = f.pago({ sesion: sesionOptimax });
+  // Pausar SignForge frena nuevas ventas y deja finalizar las que ya empezaron.
+  const pausado = f.servicio({ ...f.env, ...sfg.env, POLAR_SIGNFORGE_ENABLED: 'false' });
+  await Promise.all([
+    pausado.webhook(...f.evento('order.paid', pagoSfg)),
+    pausado.webhook(...f.evento('order.paid', pagoSfg)),
+    pausado.webhook(...f.evento('order.paid', pagoOptimax)),
+  ]);
+  const claveSfg = (await pausado.estado(signforge)).clave;
+  assert.match(claveSfg, /^SFG1-/);
+  const raw = Buffer.from(claveSfg.slice(5), 'base64url');
+  assert.equal(raw[0], 1);
+  assert.equal(raw.subarray(1, 13).toString(), f.codigo.replace(/-/g, ''));
+  assert.equal(verify(null, raw.subarray(0, -64), sfg.publicKey, raw.subarray(-64)), true);
+  assert.match((await pausado.estado(optimax)).clave, /^NCNC1-/);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM polar_signforge_licencias').get().n, 1);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM licencias').get().n, 2);
+  assert.equal(pausado.confirmada(signforge).estado, 'activada');
+  await pausado.procesarCorreos();
+  assert.equal(respaldo.find(x => x.idempotencia === 'signforge-licencia/' + signforge.orden).subject, 'Tu licencia de SignForge Pro');
+  assert.equal(respaldo.find(x => x.idempotencia === 'optimax-licencia/' + optimax.orden).subject, 'Tu licencia de optiMAX PRO');
+});
+
+test('un producto o par de firma inválido de SignForge deja operativo optiMAX', async t => {
+  const f = armar(t);
+  const sfg = configurarSignForge();
+  for (const datos of [
+    { POLAR_SIGNFORGE_ENABLED: 'false' },
+    { POLAR_SIGNFORGE_PRODUCT_ID: f.env.POLAR_OPTIMAX_PC_PRODUCT_ID.toUpperCase() },
+    { SIGNFORGE_PUBLIC_KEY: 'incorrecta' },
+    { POLAR_SIGNFORGE_PRICE_MINOR: '' },
+  ]) {
+    const api = f.servicio({ ...f.env, ...sfg.env, ...datos });
+    assert.equal(api.disponible().disponible, true);
+    assert.equal(api.disponible(undefined, 'signforge_pro').disponible, false);
+    await assert.rejects(api.checkout(f.solicitud({ producto: 'signforge_pro' })), /tarjeta_no_disponible/);
+    assert.equal((await api.checkout(f.solicitud())).estado, 'esperando_pago');
+  }
+});
 
 test('habilitación y validación de nombre, PC, producto y credenciales', async t => {
   const f = armar(t);
