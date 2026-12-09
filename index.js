@@ -30,6 +30,7 @@ const licT = require('./licencias_tach');
 const licP = require('./licencias_pwa');
 
 const { crearServicioPolar, instalarPolar } = require('./pagos_polar');
+const { crearServicioPolarPwa, instalarPolarPwa } = require('./pagos_polar_pwa');
 
 const app = express();
 const adminPolar = process.env.POLAR_REFUND_WHATSAPP;
@@ -42,6 +43,12 @@ const servicioPolar = crearServicioPolar({
     undefined,
 });
 instalarPolar(app, express, servicioPolar);
+// optiMAX Taller (PWA): cobro con tarjeta / Google Pay por Polar. Apagado salvo POLAR_PWA_ENABLED=true (ver POLAR_PWA.md).
+instalarPolarPwa(app, express, crearServicioPolarPwa({
+  db: dbPolar,
+  almacen: almacenPwa,
+  avisar: /^\d{8,15}$/.test(adminPolar || '') ? (texto) => enviarMensaje(adminPolar, texto) : undefined,
+}), () => servicioPwa.compraEstado);
 app.use(bodyParser.json());
 
 // ── WHISPER — transcripción de audios ─────────────────────────────────────
