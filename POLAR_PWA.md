@@ -42,6 +42,18 @@ Además necesita las variables de licencias de la PWA que ya usa el bot (`OPTIMA
 3. Probá un reembolso desde Polar y comprobá que la app vuelve a DEMO al abrir con internet.
 4. Volvé `POLAR_PWA_ALLOW_CODES=false` y deshabilitá el descuento.
 
+## Precios (una sola fuente)
+
+Los precios que ven la app, la página y el aviso al dueño salen de variables de Railway; `GET /pwa/precios` los publica.
+
+| Variable | Valor |
+| --- | --- |
+| PRECIO_BS | importe en bolivianos, ej. `200`. **Tiene que coincidir con el monto del QR bancario.** Sin la variable: 200 |
+| POLAR_PWA_PRICE_MINOR | precio de la tarjeta en centavos; el precio en USDT (Binance, TRON, BEP-20) es el mismo número (2000 → 20 USDT) |
+| PRECIO_USDT | solo se usa si no está `POLAR_PWA_PRICE_MINOR`; sin ninguna: 20 |
+
+Al cambiar el precio: 1) QR nuevo en el banco (reemplaza `img/pago/qr-bnb.jpg` en la app); 2) precio del producto en Polar; 3) variables en Railway y redeploy. Si el producto de Polar y `POLAR_PWA_PRICE_MINOR` no coinciden, el bot rechaza los pagos con tarjeta.
+
 ## Reversión
 
 `POLAR_PWA_ENABLED=false`: la PWA deja de ofrecer tarjeta y `checkout` se rechaza. El webhook sigue recibiendo para terminar compras ya iniciadas. Las licencias ya activadas siguen funcionando. Para sacar el módulo del todo, quitá de `index.js` el `require` y el bloque `instalarPolarPwa` (marcado con el comentario «optiMAX Taller (PWA)»).

@@ -1880,6 +1880,9 @@ async function manejarComandoPwa(texto) {
 }
 
 // Rutas de la PWA (CORS abierto: la PWA está en otro dominio).
+// Precios que muestran la app y la página (una sola fuente: variables de Railway, ver licencias_pwa.precios)
+app.options('/pwa/precios', (req, res) => res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS' }).status(204).end());
+app.get('/pwa/precios', (req, res) => res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }).json(licP.precios()));
 for (const [ruta, h] of [['/pwa/ingreso', servicioPwa.ingreso], ['/pwa/ingreso/estado', servicioPwa.estado], ['/pwa/equipo', servicioPwa.equipo],
   ['/pwa/compra', servicioPwa.compra], ['/pwa/compra/estado', servicioPwa.compraEstado]]) {
   app.options(ruta, h);
