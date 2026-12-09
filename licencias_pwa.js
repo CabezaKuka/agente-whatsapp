@@ -214,11 +214,26 @@ const TOPES = { ingreso: 60, estado: 600, equipo: 120, compra: 10, compraEstado:
 
 // ── compra desde la app ───────────────────────────────────────────────────
 // Formas de pago (las mismas que pago-config.js de la PWA; el precio va solo en el aviso al dueño).
+// Precios de la PRO que se muestran (app, aviso al dueño, página). UNA sola fuente: variables de Railway.
+//   PRECIO_BS = importe en bolivianos (ej. 200). Tiene que coincidir con el monto del QR bancario.
+//   USDT = el mismo número que el precio de la tarjeta en Polar (POLAR_PWA_PRICE_MINOR / 100); sin esa variable, PRECIO_USDT; sin ninguna, 20.
+// Se leen en cada uso: cambiar la variable y redesplegar alcanza.
+const numeroPrecio = (v) => {
+  const n = Number(String(v ?? '').replace(',', '.').trim());
+  return Number.isFinite(n) && n > 0 && n < 100000 ? n : null;
+};
+const textoNumero = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','));
+function precios(env = process.env) {
+  const bs = numeroPrecio(env.PRECIO_BS) ?? 200;
+  const centavos = /^\d+$/.test(env.POLAR_PWA_PRICE_MINOR || '') ? Number(env.POLAR_PWA_PRICE_MINOR) / 100 : null;
+  const usdt = numeroPrecio(centavos) ?? numeroPrecio(env.PRECIO_USDT) ?? 20;
+  return { bs: `${textoNumero(bs)} Bs`, usdt: `${textoNumero(usdt)} USDT` };
+}
 const METODOS_PAGO = {
-  qr: 'QR bancario · 250 Bs',
-  binance: 'Binance Pay · 20 USDT',
-  bep20: 'USDT BEP-20 · 20 USDT',
-  trc20: 'USDT TRC-20 · 20 USDT',
+  get qr() { return `QR bancario · ${precios().bs}`; },
+  get binance() { return `Binance Pay · ${precios().usdt}`; },
+  get bep20() { return `USDT BEP-20 · ${precios().usdt}`; },
+  get trc20() { return `USDT TRC-20 · ${precios().usdt}`; },
 };
 const PRIMERA_ORDEN = 1001;
 const HORAS_COMPROBANTE = 72;                 // fotos / PDF hasta 72 h después del aviso van al dueño como comprobante
@@ -513,6 +528,7 @@ module.exports = {
   TOPE_EQUIPOS,
   TOPES,
   METODOS_PAGO,
+  precios,
   textoOrden,
   idOrden,
   avisoOrden,
