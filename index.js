@@ -33,6 +33,10 @@ const { crearServicioPolar, instalarPolar } = require('./pagos_polar');
 const { crearServicioPolarPwa, instalarPolarPwa } = require('./pagos_polar_pwa');
 
 const app = express();
+// Estadísticas independientes: no afectan pagos ni licencias si fallan.
+try { require('./analytics').installAnalytics(app, express, dbPolar); }
+catch (e) { console.error('[analytics] No se pudo iniciar el servicio'); }
+
 const adminPolar = process.env.POLAR_REFUND_WHATSAPP;
 const servicioPolar = crearServicioPolar({
   db: dbPolar,
