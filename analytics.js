@@ -7,10 +7,11 @@ const DAY = 86400000;
 const origin = 'https://app.optimax.lat';
 const clean = v => typeof v === 'string' && /^[a-zA-Z0-9_.-]{1,80}$/.test(v) ? v : '';
 function normalize(e, now = Date.now()) {
-  if (!e || !EVENTS.includes(e.event) || !UUID.test(e.visitor || '') || !UUID.test(e.session || '') || !UUID.test(e.id || '')) return null;
+  const isUuid=v=>typeof v==='string'&&UUID.test(v);
+  if (!e || !EVENTS.includes(e.event) || !isUuid(e.visitor) || !isUuid(e.session) || !isUuid(e.id)) return null;
   const module = MODULES.includes(e.module) ? e.module : '';
   if (['module_open','design_generated'].includes(e.event) && !module) return null;
-  let ts = Date.parse(e.at);
+  let ts = typeof e.at==='string'?Date.parse(e.at):NaN;
   // Si el reloj del dispositivo es incorrecto, usar la hora de recepción.
   if (!Number.isFinite(ts) || ts < now-7*DAY || ts > now+300000) ts=now;
   const entry=e.event==='module_open'&&['landing','navigation','resume'].includes(e.entry)?e.entry:'';
@@ -23,12 +24,11 @@ function installAnalytics(app, express, db) {
     content TEXT NOT NULL, device TEXT NOT NULL
   ); CREATE INDEX IF NOT EXISTS analytics_at ON analytics_events(at);
   CREATE INDEX IF NOT EXISTS analytics_visitor ON analytics_events(visitor,at);`);
-  // Migración aditiva: conserva las estadísticas anteriores, sin tocar otras tablas.
-  const columns=new Set(db.prepare('PRAGMA table_info(analytics_events)').all().map(r=>r.name));
-  if(!columns.has('entry'))db.exec("ALTER TABLE analytics_events ADD COLUMN entry TEXT NOT NULL DEFAULT ''");
-  if(!columns.has('client_version'))db.exec("ALTER TABLE analytics_events ADD COLUMN client_version TEXT NOT NULL DEFAULT ''");
-  const insert=db.prepare('INSERT OR IGNORE INTO analytics_events (id,visitor,session,event,module,at,source,campaign,content,device,entry,client_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
-  const purge=()=>db.prepare('DELETE FROM analytics_events WHERE at < ?').run(new Date(Date.now()-90*DAY).toISOString());
+  // Metadatos en tabla separada: no cambia el esquema original y permite volver a v68.
+  db.exec("CREATE TABLE IF NOT EXISTS analytics_event_meta (id TEXT PRIMARY KEY, entry TEXT NOT NULL, client_version TEXT NOT NULL)");
+  const insert=db.prepare('INSERT OR IGNORE INTO analytics_events (id,visitor,session,event,module,at,source,campaign,content,device) VALUES (?,?,?,?,?,?,?,?,?,?)');
+  const insertMeta=db.prepare('INSERT OR IGNORE INTO analytics_event_meta (id,entry,client_version) VALUES (?,?,?)');
+  const purge=()=>{db.prepare('DELETE FROM analytics_events WHERE at < ?').run(new Date(Date.now()-90*DAY).toISOString());db.prepare('DELETE FROM analytics_event_meta WHERE NOT EXISTS (SELECT 1 FROM analytics_events WHERE analytics_events.id=analytics_event_meta.id)').run();};
   purge(); const timer=setInterval(()=>{try{purge()}catch{}},DAY); timer.unref();
   const router=express.Router();
   const buckets=new Map();
@@ -51,7 +51,7 @@ function installAnalytics(app, express, db) {
     const valid=rows.filter(Boolean);
     const rejected=items.filter((e,i)=>!rows[i]).map(e=>typeof e?.id==='string'?e.id:'').filter(Boolean);
     try{
-      for(const row of valid)insert.run(...row);
+      for(const row of valid){insert.run(...row.slice(0,10));if(row[10]||row[11])insertMeta.run(row[0],row[10],row[11]);}
       if(valid.length===items.length)return res.sendStatus(204);
       return res.status(valid.length?200:400).json({accepted:valid.map(row=>row[0]),rejected});
     }catch{res.sendStatus(503);}
@@ -77,7 +77,7 @@ function installAnalytics(app, express, db) {
     if(range==='custom'&&validDate(req.query.from)&&validDate(req.query.to)){from=req.query.from;to=req.query.to;}
     if(from>to||from<localDate(now-90*DAY)||to>today)return res.status(400).send('Período inválido (máximo 90 días).');
     const a=new Date(from+'T00:00:00-04:00').toISOString(), b=new Date(Date.parse(to+'T00:00:00-04:00')+DAY).toISOString();
-    const rows=db.prepare('SELECT * FROM analytics_events WHERE at>=? AND at<? ORDER BY at,id').all(a,b);
+    const rows=db.prepare("SELECT e.*, COALESCE(m.entry,'') AS entry, COALESCE(m.client_version,'') AS client_version FROM analytics_events e LEFT JOIN analytics_event_meta m ON m.id=e.id WHERE e.at>=? AND e.at<? ORDER BY e.at,e.id").all(a,b);
     const sessions=new Set(rows.map(r=>r.session));
     const starts=new Set(rows.filter(r=>r.event==='app_open').map(r=>r.session));
     const stages=EVENTS.map((event,i)=>i===0?sessions.size:new Set(rows.filter(r=>r.event===event).map(r=>r.session)).size);
@@ -92,7 +92,7 @@ function installAnalytics(app, express, db) {
       const entries=rows.filter(r=>r.event==='module_open'&&r.module===id);
       return '<tr><td>'+esc(names[id])+'</td>'+['landing','navigation','resume',''].map(entry=>'<td>'+new Set(entries.filter(r=>(r.entry||'')===entry).map(r=>r.session)).size+'</td>').join('')+'</tr>';
     }).join('')+'</tbody></table>';
-    const recent='<table><thead><tr><th>Hora (Bolivia)</th><th>Evento</th><th>Módulo</th><th>Versión</th></tr></thead><tbody>'+rows.slice(-30).reverse().map(r=>'<tr><td>'+esc(new Date(Date.parse(r.at)-4*3600000).toISOString().slice(0,19).replace('T',' '))+'</td><td>'+esc(r.event)+'</td><td>'+esc(names[r.module]||r.module||'—')+'</td><td>'+esc(r.client_version||'Anterior')+'</td></tr>').join('')+'</tbody></table>';
+    const recent='<table><thead><tr><th>Hora (Bolivia)</th><th>Evento</th><th>Módulo</th><th>Versión</th><th>Origen</th></tr></thead><tbody>'+rows.slice(-30).reverse().map(r=>'<tr><td>'+esc(new Date(Date.parse(r.at)-4*3600000).toISOString().slice(0,19).replace('T',' '))+'</td><td>'+esc(r.event)+'</td><td>'+esc(names[r.module]||r.module||'—')+'</td><td>'+esc(r.client_version||'Anterior')+'</td><td>'+esc([r.source||'directo',r.campaign,r.content].filter(Boolean).join(' / '))+'</td></tr>').join('')+'</tbody></table>';
     const bars=stages.map((n,i)=>'<div class="stage"><b>'+labels[i]+'</b><span>'+n+' · '+(stages[0]?Math.round(n/stages[0]*100):0)+'%</span><div class="track"><i style="width:'+Math.min(100,stages[0]?n/stages[0]*100:0)+'%"></i></div></div>').join('');
     res.type('html').send(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="60"><title>optiMAX Analytics</title><style>body{font:15px system-ui;margin:0;background:#171b1e;color:#eee}main{max-width:1000px;margin:auto;padding:20px}h1{color:#ffc857}section{background:#24292d;border:1px solid #394047;border-radius:12px;padding:18px;margin:16px 0;overflow:auto}form,.stats{display:flex;flex-wrap:wrap;gap:12px;align-items:center}input,select,button{font:inherit;padding:8px;background:#30363b;color:#fff;border:1px solid #59636b;border-radius:6px}.stats div{flex:1;min-width:130px}.stats strong{display:block;font-size:30px}.stage{margin:15px 0}.stage span{float:right}.track{clear:both;background:#3a4248;height:14px;border-radius:4px;margin-top:7px}.track i{display:block;height:100%;background:#ffc857;border-radius:4px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #40474d}small{color:#bbb}</style><main><h1>optiMAX Analytics · Taller</h1><form><select name="range">${[['today','Hoy'],['yesterday','Ayer'],['7','7 días'],['30','30 días'],['custom','Personalizado']].map(([v,l])=>'<option value="'+v+'"'+(v===range?' selected':'')+'>'+l+'</option>').join('')}</select><input type="date" name="from" value="${esc(from)}"><input type="date" name="to" value="${esc(to)}"><button>Consultar</button></form><small>Bolivia · actualización automática cada 60 s · retención 90 días · servidor v69</small><section class="stats"><div>Sesiones<strong>${sessions.size}</strong></div><div>Interés PRO<strong>${stages[3]}</strong></div><div>Inicios de pago<strong>${stages[4]}</strong></div></section><section><h2>Recorrido comercial</h2>${bars}<small>Sesiones con actividad dentro del período; ${sessions.size-starts.size} sin apertura registrada en este período. No exige una secuencia estricta. Pago significa inicio, no venta.</small></section><section><h2>Módulos</h2>${table(namedModules,'Módulo',true)}<small>Entradas: sesiones con module_open. Una utilización por módulo y sesión.</small></section><section><h2>Cómo entraron a los módulos</h2>${moduleEntries}<small>Una sesión puede aparecer en más de un tipo de entrada. Los eventos anteriores a v69 no distinguen el tipo.</small></section><section><h2>Origen y campaña</h2>${table(group(r=>[r.source||'directo',r.campaign,r.content].filter(Boolean).join(' / ')),'Origen')}</section><section><h2>Dispositivos</h2>${table(group(r=>r.device),'Dispositivo')}</section><section><h2>Versión de medición</h2>${table(group(r=>r.client_version||'Anterior'),'Versión')}</section><section><h2>Últimos 30 eventos recibidos</h2>${recent}</section></main></html>`);
   });
