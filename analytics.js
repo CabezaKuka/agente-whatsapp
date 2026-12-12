@@ -29,18 +29,22 @@ function installAnalytics(app, express, db) {
   // Reinicio único solicitado al comenzar la medición v70. No afecta otras tablas.
   db.exec("CREATE TABLE IF NOT EXISTS analytics_maintenance (id TEXT PRIMARY KEY, at TEXT NOT NULL)");
   const resetKey='reset-v70-2026-12-12';
-  db.exec('BEGIN IMMEDIATE');
   let resetAt;
-  try {
-    const previous=db.prepare('SELECT at FROM analytics_maintenance WHERE id=?').get(resetKey);
-    if(previous) resetAt=previous.at;
-    else {
-      db.exec('DELETE FROM analytics_event_meta; DELETE FROM analytics_events;');
-      resetAt=new Date().toISOString();
-      db.prepare('INSERT INTO analytics_maintenance (id,at) VALUES (?,?)').run(resetKey,resetAt);
-    }
-    db.exec('COMMIT');
-  } catch(err) { db.exec('ROLLBACK'); throw err; }
+  function resetAnalytics(onlyOnce=false) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const previous=db.prepare('SELECT at FROM analytics_maintenance WHERE id=?').get(resetKey);
+      let at=previous?.at;
+      if(!onlyOnce||!previous) {
+        db.exec('DELETE FROM analytics_event_meta; DELETE FROM analytics_events;');
+        at=new Date().toISOString();
+        db.prepare('INSERT INTO analytics_maintenance (id,at) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET at=excluded.at').run(resetKey,at);
+      }
+      db.exec('COMMIT');
+      resetAt=at;
+    } catch(err) { db.exec('ROLLBACK'); throw err; }
+  }
+  resetAnalytics(true);
   const insert=db.prepare('INSERT OR IGNORE INTO analytics_events (id,visitor,session,event,module,at,source,campaign,content,device) VALUES (?,?,?,?,?,?,?,?,?,?)');
   const insertMeta=db.prepare('INSERT OR IGNORE INTO analytics_event_meta (id,entry,client_version) VALUES (?,?,?)');
   const purge=()=>{db.prepare('DELETE FROM analytics_events WHERE at < ?').run(new Date(Date.now()-90*DAY).toISOString());db.prepare('DELETE FROM analytics_event_meta WHERE NOT EXISTS (SELECT 1 FROM analytics_events WHERE analytics_events.id=analytics_event_meta.id)').run();};
@@ -82,6 +86,13 @@ function installAnalytics(app, express, db) {
     if(!equal(supplied,user+':'+password)){res.set('WWW-Authenticate','Basic realm="optiMAX Analytics", charset="UTF-8"');return res.sendStatus(401);}
     next();
   }
+  // Reset sólo mediante POST autenticado y originado en el mismo panel; nunca mediante GET.
+  const adminOrigin='https://agente-whatsapp-production-7a8e.up.railway.app';
+  app.post('/admin/analytics/reset',auth,express.urlencoded({extended:false,limit:'1kb'}),(req,res)=>{
+    if(req.get('origin')!==adminOrigin || req.body?.confirm!=='BORRAR')return res.sendStatus(403);
+    try { resetAnalytics(); return res.redirect(303,'/admin/analytics?range=today'); }
+    catch(err){return res.status(503).send('No se pudieron reiniciar las estadísticas. No se borraron los datos.');}
+  });
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const localDate=ms=>new Date(ms-4*3600000).toISOString().slice(0,10);
   const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00-04:00'))&&localDate(Date.parse(s+'T00:00:00-04:00'))===s;
@@ -109,7 +120,7 @@ function installAnalytics(app, express, db) {
     }).join('')+'</tbody></table>';
     const recent='<table><thead><tr><th>Hora (Bolivia)</th><th>Evento</th><th>Módulo</th><th>Versión</th><th>Origen</th></tr></thead><tbody>'+rows.slice(-30).reverse().map(r=>'<tr><td>'+esc(new Date(Date.parse(r.at)-4*3600000).toISOString().slice(0,19).replace('T',' '))+'</td><td>'+esc(r.event)+'</td><td>'+esc(names[r.module]||r.module||'—')+'</td><td>'+esc(r.client_version||'Anterior')+'</td><td>'+esc([r.source||'directo',r.campaign,r.content].filter(Boolean).join(' / '))+'</td></tr>').join('')+'</tbody></table>';
     const bars=stages.map((n,i)=>'<div class="stage"><b>'+labels[i]+'</b><span>'+n+' · '+(stages[0]?Math.round(n/stages[0]*100):0)+'%</span><div class="track"><i style="width:'+Math.min(100,stages[0]?n/stages[0]*100:0)+'%"></i></div></div>').join('');
-    res.type('html').send(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="60"><title>optiMAX Analytics</title><style>body{font:15px system-ui;margin:0;background:#171b1e;color:#eee}main{max-width:1000px;margin:auto;padding:20px}h1{color:#ffc857}section{background:#24292d;border:1px solid #394047;border-radius:12px;padding:18px;margin:16px 0;overflow:auto}form,.stats{display:flex;flex-wrap:wrap;gap:12px;align-items:center}input,select,button{font:inherit;padding:8px;background:#30363b;color:#fff;border:1px solid #59636b;border-radius:6px}.stats div{flex:1;min-width:130px}.stats strong{display:block;font-size:30px}.stage{margin:15px 0}.stage span{float:right}.track{clear:both;background:#3a4248;height:14px;border-radius:4px;margin-top:7px}.track i{display:block;height:100%;background:#ffc857;border-radius:4px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #40474d}small{color:#bbb}</style><main><h1>optiMAX Analytics · Taller</h1><form><select name="range">${[['today','Hoy'],['yesterday','Ayer'],['7','7 días'],['30','30 días'],['custom','Personalizado']].map(([v,l])=>'<option value="'+v+'"'+(v===range?' selected':'')+'>'+l+'</option>').join('')}</select><input type="date" name="from" value="${esc(from)}"><input type="date" name="to" value="${esc(to)}"><button>Consultar</button></form><small>Bolivia · actualización automática cada 60 s · retención 90 días · servidor v69 · reinicio: ${esc(new Date(Date.parse(resetAt)-4*3600000).toISOString().slice(0,19).replace('T',' '))} (Bolivia)</small><section class="stats"><div>Sesiones<strong>${sessions.size}</strong></div><div>Interés PRO<strong>${stages[3]}</strong></div><div>Inicios de pago<strong>${stages[4]}</strong></div></section><section><h2>Recorrido comercial</h2>${bars}<small>Sesiones con actividad dentro del período; ${sessions.size-starts.size} sin apertura registrada en este período. No exige una secuencia estricta. Pago significa inicio, no venta.</small></section><section><h2>Módulos</h2>${table(namedModules,'Módulo',true)}<small>Entradas: sesiones con module_open. Una utilización por módulo y sesión.</small></section><section><h2>Cómo entraron a los módulos</h2>${moduleEntries}<small>Una sesión puede aparecer en más de un tipo de entrada. Los eventos anteriores a v69 no distinguen el tipo.</small></section><section><h2>Origen y campaña</h2>${table(group(r=>[r.source||'directo',r.campaign,r.content].filter(Boolean).join(' / ')),'Origen')}</section><section><h2>Dispositivos</h2>${table(group(r=>r.device),'Dispositivo')}</section><section><h2>Versión de medición</h2>${table(group(r=>r.client_version||'Anterior'),'Versión')}</section><section><h2>Últimos 30 eventos recibidos</h2>${recent}</section></main></html>`);
+    res.type('html').send(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="60"><title>optiMAX Analytics</title><style>body{font:15px system-ui;margin:0;background:#171b1e;color:#eee}main{max-width:1000px;margin:auto;padding:20px}h1{color:#ffc857}section{background:#24292d;border:1px solid #394047;border-radius:12px;padding:18px;margin:16px 0;overflow:auto}form,.stats{display:flex;flex-wrap:wrap;gap:12px;align-items:center}input,select,button{font:inherit;padding:8px;background:#30363b;color:#fff;border:1px solid #59636b;border-radius:6px}.stats div{flex:1;min-width:130px}.stats strong{display:block;font-size:30px}.stage{margin:15px 0}.stage span{float:right}.track{clear:both;background:#3a4248;height:14px;border-radius:4px;margin-top:7px}.track i{display:block;height:100%;background:#ffc857;border-radius:4px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #40474d}small{color:#bbb}.reset-form{margin-top:12px}.reset-form button{background:#652d2d;border-color:#a75b5b;color:#fff;cursor:pointer}</style><main><h1>optiMAX Analytics · Taller</h1><form><select name="range">${[['today','Hoy'],['yesterday','Ayer'],['7','7 días'],['30','30 días'],['custom','Personalizado']].map(([v,l])=>'<option value="'+v+'"'+(v===range?' selected':'')+'>'+l+'</option>').join('')}</select><input type="date" name="from" value="${esc(from)}"><input type="date" name="to" value="${esc(to)}"><button>Consultar</button></form><small>Bolivia · actualización automática cada 60 s · retención 90 días · servidor v69 · reinicio: ${esc(new Date(Date.parse(resetAt)-4*3600000).toISOString().slice(0,19).replace('T',' '))} (Bolivia)</small><form class="reset-form" method="post" action="/admin/analytics/reset" onsubmit="return confirm('¿Borrar definitivamente todas las estadísticas? No se eliminarán licencias, pagos ni conversaciones.')"><input type="hidden" name="confirm" value="BORRAR"><button type="submit">Reiniciar estadísticas</button></form><section class="stats"><div>Sesiones<strong>${sessions.size}</strong></div><div>Interés PRO<strong>${stages[3]}</strong></div><div>Inicios de pago<strong>${stages[4]}</strong></div></section><section><h2>Recorrido comercial</h2>${bars}<small>Sesiones con actividad dentro del período; ${sessions.size-starts.size} sin apertura registrada en este período. No exige una secuencia estricta. Pago significa inicio, no venta.</small></section><section><h2>Módulos</h2>${table(namedModules,'Módulo',true)}<small>Entradas: sesiones con module_open. Una utilización por módulo y sesión.</small></section><section><h2>Cómo entraron a los módulos</h2>${moduleEntries}<small>Una sesión puede aparecer en más de un tipo de entrada. Los eventos anteriores a v69 no distinguen el tipo.</small></section><section><h2>Origen y campaña</h2>${table(group(r=>[r.source||'directo',r.campaign,r.content].filter(Boolean).join(' / ')),'Origen')}</section><section><h2>Dispositivos</h2>${table(group(r=>r.device),'Dispositivo')}</section><section><h2>Versión de medición</h2>${table(group(r=>r.client_version||'Anterior'),'Versión')}</section><section><h2>Últimos 30 eventos recibidos</h2>${recent}</section></main></html>`);
   });
 }
 module.exports={installAnalytics,normalize};
