@@ -1417,6 +1417,8 @@ function hwVigente(from,k,h) { const d=flags[from]?.[k];return d&&typeof d.at===
 function hwContexto(from,texto,hist) {
   const cliente=hwCliente(texto), explicito=hwTema(cliente), actual=hwNota(texto);
   if(hwOtro(cliente)&&!explicito) return null;
+  // Un anuncio ajeno a HiWIFI abre su propio contexto: no heredar un producto viejo.
+  if(/^\[Contexto interno:/m.test(texto)&&!actual&&!explicito) return null;
   let previo='', anterior=null;
   for(let i=hist.length-1;i>=0;i--) {
     const m=hist[i];if(m.role!=='user')continue;
@@ -1435,7 +1437,7 @@ function hwPrepararDemo(reply,ctx,ya) {
   const marca=reply.includes('[VER_DEMO]');
   let t=reply.replace(/\[VER_DEMO\]/g,'').trim();
   const logger=ctx.tipo==='logger'||(/\b(?:logger|datalogger)\b/i.test(t)&&!/\b(?:coldwifi|tempwifi|hiwifi\.app)\b/i.test(t)&&/\bsin internet\b/i.test(t));
-  const enviar=hwDemo(ctx.cliente)||(!logger&&(marca||(!ya&&!hwCompra(ctx.cliente))));
+  const enviar=!logger&&(hwDemo(ctx.cliente)||marca||(!ya&&!hwCompra(ctx.cliente)));
   t=t.replace(/\[[^\]\n]*\]\(https:\/\/hiwifi\.app\/p\/HW1\?clave=demo\)/g,HIWIFI_DEMO_URL);
   let visto=false;
   t=t.replace(/https:\/\/hiwifi\.app\/p\/HW1\?clave=demo/g,()=>{if(!enviar||visto)return '';visto=true;return HIWIFI_DEMO_URL;}).trim();
