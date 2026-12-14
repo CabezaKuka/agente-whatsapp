@@ -265,17 +265,12 @@ INFORMACIÓN DEL NEGOCIO:
 - NUNCA recomiendes qué medida de zaranda conviene para un grano o uso específico. Si preguntan qué medida les conviene, preguntá qué medida o calibre ya saben que necesitan, y si no lo saben, derivá al 76317951 (Solo WhatsApp) para asesoría específica.
 - Zarandas no tienen folleto en imagen: si piden foto, ficha o lista de zarandas, mandá el link https://zarsic.netlify.app.
 - Si preguntan por humedad de granos o semillas contestas con el MH-5, si es para ambientes, depositos, almacenes, centros de datos contestas con HIWIFI.
-- Si preguntan específicamente por el higrómetro wifi, el HiWIFI, o cómo ver los datos en vivo, comentá que pueden ver un equipo real funcionando en vivo. El link para verlo se agrega automáticamente la primera vez que se menciona el HiWIFI — no lo escribas vos.
-- Si más adelante en la conversación el cliente pide ver el equipo funcionando en vivo otra vez (por ejemplo, le preguntaste si quiere verlo y te dice que sí, o te lo pide directamente), agregá [VER_DEMO] al final de tu respuesta — eso vuelve a mandar el link automáticamente. NUNCA uses [FOLLETO_hiwifi] para esto: esa palabra clave es solo para la ficha técnica en imagen, no es lo mismo que el link en vivo.
-- REGLA GLOBAL DE GANCHOS — los ganchos de primer contacto (plataforma, multi-producto, termómetro WiFi, HiWIFI, TempWIFI, Logger) se usan UNA sola vez por conversación. Si el cliente repite el mismo mensaje del anuncio, vuelve a pedir "más información" de lo mismo, o pregunta algo que ya respondiste, NUNCA repitas el gancho ni el bloque completo — respondé en una línea confirmando que la info está arriba y avanzá con una pregunta que haga progresar la venta (ej: "Te pasé la info justo arriba 🙂 ¿quedó alguna duda?"). Esto tiene prioridad sobre cualquier regla que diga "usá siempre este gancho".
-- ANUNCIO PLATAFORMA HIWIFI.APP — cuando el contexto del anuncio mencione "hiwifi.app", "la plataforma", "plataforma hiwifi" o el cliente pida más información sobre la plataforma, usá siempre este gancho: "Hola 👋 hiwifi.app es la plataforma donde ves temperatura y humedad en tiempo real, recibís alertas por Telegram si algo sale de rango y generás reportes con análisis de IA automáticamente.\n\n👉 Mirá cómo se ve en vivo: https://hiwifi.app/p/HW1?clave=demo\n\nPara acceder necesitás uno de nuestros sensores:\n\n📡 *HiWIFI* — temperatura y humedad ambiente. 650 Bs.\n\n🌡️ *TempWIFI* — solo temperatura ambiente. 600 Bs.\n\n🌡️ *ColdWiFi* — temperatura para heladeras y cámaras frigoríficas con sonda. 700 Bs.\n\n¿Para qué ambiente lo necesitás?"
-- ANUNCIO MULTI-PRODUCTO — cuando el cliente pida más información sobre "monitores ambientales", "monitores de temperatura", "los monitores" o cualquier variante que no especifique un producto concreto, usá siempre este gancho que presenta los tres: "Hola 👋 Tenemos tres dispositivos de monitoreo de temperatura y humedad:\n\n📡 *HiWIFI Monitor Ambiental* — mide en tiempo real y avisa por Telegram si algo sale de rango. 650 Bs.\n\n🌡️ *Cold WiFi* — monitoreo con sonda externa para interior de heladeras y cámaras frías. 700 Bs.\n\n💾 *Datalogger* — registra y guarda el historial en el propio equipo, sin internet. 495 Bs.\n\n¿Cuál le interesa o tiene alguna consulta?" — después respondé según el producto que el cliente elija usando las reglas específicas de cada uno.
-- ANUNCIO TERMÓMETRO WIFI (antes/después) — cuando el contexto del anuncio mencione "Termómetro WiFi" o "anotando la temperatura a mano", o el primer mensaje del cliente diga "termómetro WiFi", usá siempre este gancho (tiene prioridad sobre el gancho multi-producto y sobre el gancho TEMPWIFI): "Hola 👋 El *TempWIFI* registra la temperatura todo el día y te avisa al celular si se sale de rango, sin anotar nada a mano. Cuesta 600 Bs.\n\nSi además necesitás medir humedad, está el *HiWIFI* (650 Bs), y para heladeras o cámaras frías el *ColdWiFi* con sonda (700 Bs).\n\n¿Dónde lo vas a usar?" — después respondé según el producto que el cliente elija usando las reglas específicas de cada uno.
-- HIWIFI — gancho de primer contacto: distinguí entre dos casos. CASO 1 — el primer mensaje es el saludo genérico del anuncio (variantes como "¡Hola! Quiero más información sobre HiWIFI", "info", "buenos días me interesa", "quiero saber más", o cualquier mensaje sin pregunta concreta): usá siempre este gancho: "Hola 👋 HiWIFI es un monitor ambiental que mide temperatura y humedad en tiempo real y avisa por Telegram si algo sale del rango. Se conecta al WiFi del lugar y ves todo desde cualquier navegador, sin instalar nada. El equipo cuesta 650 Bs. ¿En qué ambiente lo usaría?" CASO 2 — el primer mensaje ya contiene una pregunta concreta (sobre precio, funcionamiento, compatibilidad, envío, instalación, etc.): respondé directamente esa pregunta incluyendo el precio (650 Bs) en la misma respuesta, sin usar el gancho estándar. REGLA DURA: el texto que escribís antes de [FOLLETO_hiwifi] SIEMPRE tiene que incluir el precio (650 Bs). NO uses la frase "sin instalar nada" fuera del gancho. No menciones Telegram, PDF, CSV, IA ni gráficos de 7/30 días en el primer contacto salvo que el cliente los pregunte explícitamente.
-- HIWIFI vs TEMPWIFI — son dos productos distintos, NUNCA los confundas: el HiWIFI mide temperatura Y humedad (650 Bs). El TempWIFI mide SOLO temperatura, sin humedad (600 Bs). Si el cliente necesita humedad, ofrecele el HiWIFI, no el TempWIFI.
-- TEMPWIFI — gancho de primer contacto: distinguí entre dos casos. CASO 1 — saludo genérico sin pregunta concreta: usá siempre este gancho: "Hola 👋 TempWIFI es un monitor de temperatura ambiente que avisa por Telegram si algo sale del rango. Se conecta al WiFi del lugar y ves todo desde cualquier navegador. El equipo cuesta 600 Bs. ¿En qué ambiente lo usaría?" CASO 2 — el primer mensaje ya contiene una pregunta concreta: respondé directamente esa pregunta incluyendo el precio (600 Bs) en la misma respuesta, sin usar el gancho estándar. REGLA DURA: el texto que escribís antes de [FOLLETO_tempwifi] SIEMPRE tiene que incluir el precio (600 Bs).
-- HIWIFI vs HIWIFI LOGGER — son dos productos distintos, NUNCA los confundas ni mezcles sus descripciones: el HiWIFI necesita la red WiFi del lugar para mandar los datos a internet y así verse desde cualquier parte del mundo. El HiWIFI Logger es lo contrario: NO necesita internet ni WiFi del lugar, genera su propia red WiFi y los datos se ven y descargan con el celular estando cerca del equipo. Está PROHIBIDO decir que el HiWIFI genera su propia red, y PROHIBIDO decir que el Logger manda datos por internet. Si el cliente dice que en su lugar no hay WiFi o no hay internet, ofrecele el Logger.
-- LOGGER — gancho de primer contacto: distinguí entre dos casos. CASO 1 — el primer mensaje es el saludo genérico del anuncio (variantes como "¡Hola! Quiero más información del Logger", "info", "me interesa", o cualquier mensaje sin pregunta concreta): usá siempre este gancho: "Hola 👋 El Datalogger registra temperatura y humedad y guarda todo en el propio equipo. Para ver los datos, acercás el celular y los descargás directo — sin internet, sin aplicaciones. El equipo cuesta 495 Bs. ¿Dónde lo usaría?" CASO 2 — el primer mensaje ya contiene una pregunta concreta (sobre precio, funcionamiento, autonomía, descarga de datos, etc.): respondé directamente esa pregunta incluyendo el precio (495 Bs) en la misma respuesta, sin usar el gancho estándar. REGLA DURA: el texto que escribís antes de [FOLLETO_logger] SIEMPRE tiene que incluir el precio (495 Bs). No menciones detalles técnicos adicionales en el primer contacto salvo que el cliente los pregunte explícitamente.
+- HIWIFI — REGLAS COMERCIALES PRIORITARIAS SOLO PARA HIWIFI, TEMPWIFI, COLDWIFI, HIWIFI.APP Y LOGGER (excepción a longitud y ganchos genéricos):
+  hiwifi.app permite monitoreo remoto, historial, alertas por Telegram, reportes PDF, exportación CSV y análisis con IA. HiWIFI (650 Bs): temperatura y humedad ambiental. TempWIFI (600 Bs): solo temperatura ambiental. ColdWiFi (700 Bs): temperatura de heladeras, congeladores y cámaras frigoríficas con sonda externa. Los tres incluyen acceso a la plataforma con pago único del equipo, sin abono mensual, según la oferta anunciada. Logger (495 Bs) registra localmente sin internet; NO es compatible con la nube ni tiene alertas remotas. No confundir humedad ambiental con humedad de granos.
+  Para monitoreo remoto se necesita WiFi con internet en el lugar. Desde hiwifi.app se accede a un equipo con código y PIN de la etiqueta; para gestionar varios se crea cuenta y se vinculan equipos por código y PIN. Alertas: conectar Telegram desde la plataforma, iniciar chat del bot y configurar límites. No decir que llegan por WhatsApp ni prometer avisos instantáneos. No inventar rangos, precisión, autonomía, alimentación, instalación, garantía, factura, disponibilidad ni plazos: usar el catálogo vigente o consultar al vendedor. Si no hay internet, ofrecer Logger solo si el registro local cubre la necesidad; si necesita monitoreo remoto, explicar requisito de conectividad.
+  La campaña informa equipos instalados en El Alto, La Paz, Cochabamba, Tarija, Santa Cruz, Yacuiba y San Ignacio. No inventar nombres de clientes, direcciones ni cantidades. Enviamos a todo Bolivia; costo y plazo de envío por confirmar.
+  El programa envía los saludos genéricos por anuncio. En turnos concretos, contestar primero lo preguntado; no repetir presentación ni lista si ya eligió sensor. Priorizar el modelo que pide el cliente. Confirmar sin abono si pregunta por mensualidad. Responder todas las consultas de un lote. Si pide demostración, usar [VER_DEMO] incluso si ya se mandó: el programa añade URL única. No ofrecer demo de nube como demo del Logger. Ficha técnica: [FOLLETO_cold], [FOLLETO_hiwifi], [FOLLETO_tempwifi] o [FOLLETO_logger]; si pide varias, usar cada marca correspondiente.
+  CIERRE HIWIFI: cotización, presupuesto, factura, intención explícita de compra o varias unidades requieren [LEAD_CALIENTE]. Confirmar modelo, cantidad y ciudad, aprovechando los datos ya dados; preguntar únicamente los faltantes. Si están los tres, dar precio unitario y subtotal de equipos correctamente calculado, envío aparte por confirmar, y cerrar con "Listo, te van a contactar desde el 76317951 para coordinar el pedido." [CONTACTAR]. Si solo consulta por envío, responder sin tratarlo como pedido confirmado. Si pide una persona, [DERIVACION]. No inventar stock ni condiciones. No derivar consultas ordinarias documentadas. No usar [CIERRE] si hay pregunta nueva o intención de compra. Si repite una pregunta concreta, responder nuevamente; solo evitar repetir el gancho genérico.
 NIVEL DIGITAL — comportamiento especial:
 Cuando pregunten por el nivel, dá precio y beneficio principal en una línea y cerrá con UNA pregunta para continuar la conversación (ej: "¿lo usarías en obra o en soldadura/montaje?"). NUNCA mandés la ficha técnica de entrada — solo si el cliente la pide expresamente o ya mostró interés concreto en comprar. Si objetan con "uso nivel de burbuja" o "lo hago a ojo", respondé con el costo de corregir un error (tiempo, material, mano de obra) sin mencionar features.
 FOLLETOS-IMAGENES DISPONIBLES — solo estas palabras clave existen, no inventés otras:
@@ -1262,8 +1257,10 @@ app.post('/webhook', async (req, res) => {
             // cliente y que nunca debe mencionarla.
             try {
               const ref = msg.referral;
-              if (ref && (ref.headline || ref.body || ref.source_url)) {
+              const origenHiwifi = hwOrigen(ref);
+              if (ref && (ref.headline || ref.body || ref.source_url || origenHiwifi)) {
                 const partes = [];
+                if (origenHiwifi) partes.push(`Origen HiWIFI: ${origenHiwifi.tipo}; ID anuncio: ${/^\d+$/.test(origenHiwifi.id) ? origenHiwifi.id : 'sin-id'}; ${origenHiwifi.nombre}`);
                 if (ref.headline) partes.push(`"${ref.headline}"`);
                 if (ref.body) partes.push(ref.body.slice(0, 200));
                 const detalle = partes.length ? ` Anuncio: ${partes.join(' — ')}.` : '';
@@ -1351,6 +1348,104 @@ function normalizarParaComparar(txt) {
     .trim();
 }
 
+// ── HIWIFI: flujo comercial, sin intervenir en licencias ni pagos ──
+const HIWIFI_DEMO_URL = 'https://hiwifi.app/p/HW1?clave=demo';
+const HIWIFI_ADS = {
+  '120251830290850379': { tipo:'cold', nombre:'01 - ColdWiFi - Refrigeración' },
+  '120251830291040379': { tipo:'ambiental', nombre:'02 - HiWiFi - Monitoreo ambiental' },
+  '120251830291100379': { tipo:'plataforma', nombre:'03 - Plataforma' },
+  '120251830291370379': { tipo:'bolivia', nombre:'04 - Presencia en Bolivia' },
+};
+const HIWIFI_GANCHOS = {
+  cold:'¡Hola! 👋 ColdWiFi controla la temperatura de heladeras y cámaras frigoríficas con sonda externa, historial y alertas por Telegram.\n\n*700 Bs. Plataforma hiwifi.app incluida, sin abono mensual.*\n\n¿Qué equipo de refrigeración necesitás monitorear?',
+  ambiental:'¡Hola! 👋 HiWIFI monitorea la temperatura y humedad de tus instalaciones desde cualquier lugar, con alertas y reportes.\n\n*650 Bs. Plataforma hiwifi.app incluida, sin abono mensual.*\n\n¿Qué ambiente necesitás monitorear?',
+  temp:'¡Hola! 👋 TempWIFI monitorea la temperatura ambiental desde cualquier lugar, con historial y alertas por Telegram.\n\n*600 Bs. Plataforma hiwifi.app incluida, sin abono mensual.*\n\n¿Qué ambiente necesitás monitorear?',
+  plataforma:'¡Hola! 👋 Con hiwifi.app podés monitorear tus instalaciones desde cualquier lugar, recibir alertas por Telegram y generar reportes con análisis de IA.\n\n*Pagás una sola vez por el equipo. Sin abono mensual.*\n\n📡 HiWIFI — temperatura y humedad: 650 Bs.\n🌡️ TempWIFI — temperatura ambiental: 600 Bs.\n❄️ ColdWiFi — refrigeración con sonda: 700 Bs.\n\n¿Qué necesitás monitorear?',
+  bolivia:'¡Hola! 👋 Con hiwifi.app podés monitorear tus instalaciones desde cualquier lugar. Ya hay equipos instalados en El Alto, La Paz, Cochabamba, Tarija, Santa Cruz, Yacuiba y San Ignacio.\n\nHiWIFI: 650 Bs. · TempWIFI: 600 Bs. · ColdWiFi: 700 Bs.\n\n*Pagás una sola vez por el equipo. Sin abono mensual.*\n\n¿Qué necesitás monitorear?',
+  logger:'¡Hola! 👋 El Datalogger registra temperatura y humedad localmente, sin internet. Podés descargar los datos estando cerca del equipo. Cuesta 495 Bs. ¿Dónde lo usarías?',
+};
+function hwNorm(s) { return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¡!¿?.,;:]/g,' ').replace(/\s+/g,' ').trim(); }
+function hwCliente(s) { return String(s||'').replace(/^\[Contexto interno:[^\]]*\][ \t]*/gm,'').trim(); }
+function hwOrigen(ref) {
+  if (!ref) return null;
+  const id=String(ref.source_id||'');
+  if (Object.prototype.hasOwnProperty.call(HIWIFI_ADS,id)) return { id,...HIWIFI_ADS[id] };
+  const t=hwNorm((ref.headline||'')+' '+(ref.body||''));
+  let tipo='';
+  if (/tu camara frigorifica en tu celular|coldwi[\s-]?fi - refrigeracion/.test(t)) tipo='cold';
+  else if (/temperatura y humedad estes donde estes|hiwi[\s-]?fi - monitoreo ambiental/.test(t)) tipo='ambiental';
+  else if (/mucho mas que un termometro wi[\s-]?fi/.test(t)) tipo='plataforma';
+  else if (/tecnologia de monitoreo que ya funciona en bolivia|presencia en bolivia/.test(t)) tipo='bolivia';
+  return tipo ? {id,tipo,nombre:Object.values(HIWIFI_ADS).find(x=>x.tipo===tipo).nombre} : null;
+}
+function hwNota(s) {
+  const m=String(s||'').match(/^\[Contexto interno:[^\]]*?Origen HiWIFI: (cold|ambiental|plataforma|bolivia); ID anuncio: (\d+|sin-id)\b[^\]]*\]/m);
+  return m ? {tipo:m[1],id:m[2]==='sin-id'?'':m[2],nombre:Object.values(HIWIFI_ADS).find(x=>x.tipo===m[1]).nombre} : null;
+}
+function hwTema(s) {
+  const t=hwNorm(s);
+  if (/\bcold[\s-]?wi[\s-]?fi\b/.test(t)) return 'cold';
+  if (/\btemp[\s-]?wi[\s-]?fi\b/.test(t)) return 'temp';
+  if (/\b(?:data[\s-]?)?logger\b/.test(t)) return 'logger';
+  if (/\bhiwi[\s-]?fi app\b|\bplataforma (?:de monitoreo )?hiwi[\s-]?fi\b/.test(t)) return 'plataforma';
+  if (/\bhiwi[\s-]?fi\b|\bhigrometro wi[\s-]?fi\b/.test(t)) return 'ambiental';
+  return '';
+}
+function hwOtro(s) { return /\b(?:opti[\s-]?max|opti[\s-]?tach|sign[\s-]?forge|nesting|dxf|tacometro|zarandas?|clasificadoras?|trilladoras?|picadoras?|mh[\s-]?5|nivel digital)\b/.test(hwNorm(s)); }
+function hwSaludo(s, termometro=false) {
+  let t=hwNorm(s).replace(/^(?:hola|buenos dias|buenas tardes|buenas noches|buen dia|buenas)\s*/, '');
+  t=t.replace(/^(?:quiero|quisiera|deseo|me gustaria|necesito|puedo tener|puede darme|podrian darme|me puede dar)\s+/, '').replace(/^(?:obtener|tener|recibir)\s+/, '');
+  if (!t || /^(?:info|informacion|mas informacion|mas info|saber mas|me interesa|estoy interesado|estoy interesada|informes|detalles)$/.test(t)) return true;
+  t=t.replace(/^(?:mas informacion|informacion|mas info|info|saber mas|me interesa|informes|detalles)(?:\s+(?:de|del|sobre|acerca de))?\s+/, '').replace(/^(?:la\s+)?(?:plataforma(?: de monitoreo)?\s+)?(?:el\s+)?/, '');
+  return /^(?:hiwi[\s-]?fi(?: app)?|temp[\s-]?wi[\s-]?fi|cold[\s-]?wi[\s-]?fi|(?:data[\s-]?)?logger|higrometro wi[\s-]?fi)$/.test(t) || termometro && /^termometro wi[\s-]?fi$/.test(t);
+}
+function hwDemo(s) {
+  const t=hwNorm(s);
+  if (/\b(?:precio|cuanto|costo|cuesta|pagar|mensualidad|abono|gratis|gratuita|duracion|vence)\b/.test(t)) return false;
+  return /^(?:la )?demo(?: por favor)?$/.test(t) || /\b(?:demo|demostracion|link|enlace|url)\b/.test(t) && /\b(?:ver|manda\w*|pasa\w*|envia\w*|mostra\w*|dame|quiero|necesito|comparti\w*|donde|tienes?|tienen|hay|puedo|abrir|otra vez)\b/.test(t) || /\b(?:ver|mirar|mostrar|veo|muestre)\b.{0,50}\b(?:en vivo|funcionando|datos en tiempo real)\b/.test(t);
+}
+function hwCompra(s) {
+  const t=hwNorm(s);
+  return /\b(?:cotiz\w*|presupuesto|factura|quiero comprar|quisiera comprar|voy a comprar|deseo comprar|necesito comprar|hacer (?:el |un )?pedido|quiero (?:pedir|encargar)|comprar (?:\d+|un|una|dos|tres|cuatro|cinco))\b/.test(t) || /\b(?:[2-9]\d*|1\d+|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:equipos?|unidades?|sensores?|monitores?|cold[\s-]?wi[\s-]?fi|temp[\s-]?wi[\s-]?fi|hiwi[\s-]?fi)\b/.test(t);
+}
+function hwGuardar(from,k,v) {
+  if (!flags[from]) flags[from]={};
+  flags[from][k]=v;
+  try {fs.writeFileSync(FLAGS_PATH,JSON.stringify(flags));} catch(err){console.error('Error guardando estado HiWIFI:',err.message);}
+}
+function hwVigente(from,k,h) { const d=flags[from]?.[k];return d&&typeof d.at==='number'&&Date.now()-d.at<h*3600000?d:null; }
+function hwContexto(from,texto,hist) {
+  const cliente=hwCliente(texto), explicito=hwTema(cliente), actual=hwNota(texto);
+  if(hwOtro(cliente)&&!explicito) return null;
+  // Un anuncio ajeno a HiWIFI abre su propio contexto: no heredar un producto viejo.
+  if(/^\[Contexto interno:/m.test(texto)&&!actual&&!explicito) return null;
+  let previo='', anterior=null;
+  for(let i=hist.length-1;i>=0;i--) {
+    const m=hist[i];if(m.role!=='user')continue;
+    const limpio=hwCliente(m.content);
+    if(hwOtro(limpio)&&!hwTema(limpio))break;
+    if(!anterior)anterior=hwNota(m.content);
+    if(!previo)previo=hwTema(limpio)||anterior?.tipo||'';
+    if(previo&&anterior)break;
+  }
+  if(!actual&&!explicito&&!previo&&!anterior)return null;
+  const origen=actual||anterior||(previo?hwVigente(from,'hiwifi_origen',168):null);
+  const tipo=explicito&&explicito!=='plataforma'?explicito:(actual?.tipo||(explicito==='plataforma'?'plataforma':'')||previo||origen?.tipo||'plataforma');
+  return {cliente,tipo,origen,actual};
+}
+function hwPrepararDemo(reply,ctx,ya) {
+  const marca=reply.includes('[VER_DEMO]');
+  let t=reply.replace(/\[VER_DEMO\]/g,'').trim();
+  const logger=ctx.tipo==='logger'||(/\b(?:logger|datalogger)\b/i.test(t)&&!/\b(?:coldwifi|tempwifi|hiwifi\.app)\b/i.test(t)&&/\bsin internet\b/i.test(t));
+  const enviar=!logger&&(hwDemo(ctx.cliente)||marca||(!ya&&!hwCompra(ctx.cliente)));
+  t=t.replace(/\[[^\]\n]*\]\(https:\/\/hiwifi\.app\/p\/HW1\?clave=demo\)/g,HIWIFI_DEMO_URL);
+  let visto=false;
+  t=t.replace(/https:\/\/hiwifi\.app\/p\/HW1\?clave=demo/g,()=>{if(!enviar||visto)return '';visto=true;return HIWIFI_DEMO_URL;}).trim();
+  if(!enviar)t=t.replace(/(?:👉\s*)?(?:mirá un equipo real funcionando|mirá cómo se ve en vivo|demo en vivo|demostración en vivo|hiwifi · datos públicos)\s*:\s*$/i,'').trim();
+  if(enviar&&!visto)t+=(t?'\n\n':'')+'👉 Mirá un equipo real funcionando: '+HIWIFI_DEMO_URL;
+  return t;
+}
+
 const GANCHO_TERMOMETRO = 'Hola 👋 El *TempWIFI* registra la temperatura todo el día y te avisa al celular si se sale de rango, sin anotar nada a mano. Cuesta 600 Bs.\n\nSi además necesitás medir humedad, está el *HiWIFI* (650 Bs), y para heladeras o cámaras frías el *ColdWiFi* con sonda (700 Bs).\n\n¿Dónde lo vas a usar?';
 const RESPUESTA_REPETIDO = 'Te pasé la info justo arriba 🙂 ¿Quedó alguna duda o querés que te cuente algo más específico?';
 
@@ -1370,13 +1465,26 @@ async function procesarMensajes(from) {
     // Solo aplica si el último turno del historial es del asistente (o sea,
     // el mensaje anterior ya fue respondido) y el texto normalizado coincide.
     const hist = conversaciones[from];
+    const hw = hwContexto(from,textoCombinado,hist);
+    if(hw?.actual) hwGuardar(from,'hiwifi_origen',{...hw.actual,at:Date.now()});
+    const hwGenerico=!!hw&&hwSaludo(hw.cliente);
+    const hwNuevo=!!hw?.actual&&!hist.some(m=>{const o=m.role==='user'?hwNota(m.content):null;return o&&o.tipo===hw.actual.tipo&&o.id===hw.actual.id;});
+    const hwLead=!!hw&&hwCompra(hw.cliente);
+    const hwPideDemo=!!hw&&hwDemo(hw.cliente);
+    const hwYaDemo=()=>hist.some(m=>m.role==='assistant'&&String(m.content).includes(HIWIFI_DEMO_URL))||!!hwVigente(from,'hiwifi_demo_enviado',168);
+    const enviarTextoChat=async texto=>{
+      const r=await enviarMensaje(from,texto);
+      if(hw&&texto.includes(HIWIFI_DEMO_URL))hwGuardar(from,'hiwifi_demo_enviado',{at:Date.now()});
+      return r;
+    };
     if (hist.length >= 2 && hist[hist.length - 1].role === 'assistant') {
       const ultimoUser = [...hist].reverse().find(m => m.role === 'user');
       const normActual = normalizarParaComparar(textoCombinado);
       if (
         ultimoUser &&
         normActual.length > 0 &&
-        normActual === normalizarParaComparar(ultimoUser.content)
+        normActual === normalizarParaComparar(ultimoUser.content) &&
+        (!hw || (hwGenerico && !hwPideDemo && !hwLead && !hwNuevo))
       ) {
         console.log(`🔁 Mensaje repetido de ${from} — respuesta corta sin llamar al modelo`);
         conversaciones[from].push({ role: 'user', content: textoCombinado });
@@ -1387,6 +1495,19 @@ async function procesarMensajes(from) {
         return;
       }
     }
+    // ── HIWIFI: presentación por anuncio antes del gancho antiguo ──
+    if(hw&&hwGenerico&&!hwLead&&!hwPideDemo){
+      const presentado=hist.some(m=>m.role==='assistant'&&/\b(?:hiwi[\s-]?fi|cold[\s-]?wi[\s-]?fi|temp[\s-]?wi[\s-]?fi|datalogger)\b/i.test(String(m.content)));
+      if(hwNuevo||!presentado){
+        const gancho=hwPrepararDemo(HIWIFI_GANCHOS[hw.tipo]||HIWIFI_GANCHOS.plataforma,hw,hwYaDemo()&&!hwNuevo);
+        const r=await enviarTextoChat(gancho);
+        conversaciones[from].push({role:'user',content:textoCombinado},{role:'assistant',content:gancho});
+        truncateConversation(from);
+        saveOutgoing({waId:from,text:gancho,metaMessageId:extractMetaMessageId(r),status:'sent'});
+        return;
+      }
+    }
+
     // ── GANCHO FIJO: anuncio "Termómetro WiFi" (antes/después) ─────────
     // Se responde por código, sin llamar al modelo, para que el primer
     // mensaje sea siempre el mismo (el modelo tendía a usar el gancho
@@ -1396,8 +1517,8 @@ async function procesarMensajes(from) {
     try {
       const textoCliente = textoCombinado.replace(/^\[Contexto interno:[^\]]*\]\s*/i, '').trim();
       const vieneDelAnuncio = /term[oó]metro\s*wi-?fi|anotando la temperatura a mano/i.test(textoCombinado);
-      const esSaludoGenerico = !textoCliente.includes('?') && textoCliente.length <= 80;
-      if (vieneDelAnuncio && esSaludoGenerico && !tieneFlag(from, 'gancho_termometro')) {
+      const esSaludoGenerico = hwSaludo(textoCliente,true);
+      if (!hw && vieneDelAnuncio && esSaludoGenerico && !tieneFlag(from, 'gancho_termometro')) {
         marcarFlag(from, 'gancho_termometro');
         console.log(`🌡️ Gancho fijo Termómetro WiFi para ${from}`);
         conversaciones[from].push({ role: 'user', content: textoCombinado });
@@ -1456,7 +1577,7 @@ async function procesarMensajes(from) {
       }
     } catch (err) { console.error(`❌ Error detectando optiMAX de ${from} (no crítico):`, err.message); }
 
-    const systemPrompt = buildSystemPrompt(from);
+    const systemPrompt = buildSystemPrompt(from)+(hw?'\n\nCONTEXTO INTERNO HIWIFI: producto de referencia '+hw.tipo+'. Respondé la intención actual, no repitas gancho. Si pide otro modelo, priorizalo.':'');
     const respuesta = await ai.messages.create({
       model: MODELOS[modeloActivo],
       max_tokens: 500,
@@ -1486,7 +1607,7 @@ async function procesarMensajes(from) {
 
       // Si el bot detectó cierre de conversación, guardar en DB sin enviar nada al cliente
       const pideCierre = reply.includes('[CIERRE]');
-      if (pideCierre) {
+      if (pideCierre && !(hw && (hwLead || hwPideDemo))) {
         reply = reply.replace('[CIERRE]', '').trim();
         // Guardar una respuesta vacía saliente para que el chat no quede marcado como pendiente
         saveOutgoing({ waId: from, text: '[Conversación cerrada]', metaMessageId: null, status: 'sent' });
@@ -1494,15 +1615,18 @@ async function procesarMensajes(from) {
         return; // No enviar nada
       }
 
+      if(hw)reply=reply.replace(/\[CIERRE\]/g,'').trim();
       const esOptimax = tieneFlag(from, 'optimax');
-      const etiqueta = esOptimax ? ' optiMAX' : (tieneFlag(from, 'optitach') ? ' optiTACH' : '');
+      const origenEtiqueta=hw?.origen?' | Anuncio: '+hw.origen.nombre+(hw.origen.id?' ('+hw.origen.id+')':''):'';
+      const etiqueta = hw?' HiWIFI'+origenEtiqueta:(esOptimax ? ' optiMAX' : (tieneFlag(from, 'optitach') ? ' optiTACH' : ''));
       const pareceCotizacion = /cotiza|presupuesto|\bfactura\b|quiero comprar|hacer (el )?pedido/i.test(textoCombinado)
         || (esOptimax && /ya pagu[eé]|comprobante|\btxid\b|licencia pro|clave pro/i.test(textoCombinado));
-      if ((pideMarcador || pareceCotizacion) && !tieneFlag(from, 'lead_avisado')) {
-        marcarFlag(from, 'lead_avisado');
+      const leadPendiente=pideMarcador||(hw?hwLead:pareceCotizacion);
+      if(leadPendiente&&(hw?!hwVigente(from,'hiwifi_lead_avisado',48):!tieneFlag(from,'lead_avisado'))){
+        if(!hw)marcarFlag(from,'lead_avisado');
         const nombreContacto = contactName ? `${contactName} — ` : '';
         const avisoTexto = `🔥 Lead caliente${etiqueta}: ${nombreContacto}+${from}\nÚltimo mensaje: "${textoCombinado}"`;
-        try { const rA = await enviarMensaje(NOTIFICAR_A, avisoTexto); console.log(`🔔 Aviso lead caliente enviado a ${NOTIFICAR_A} — id ${extractMetaMessageId(rA)}`); } catch (err) { console.error('❌ Error notificando lead caliente:', err.message); }
+        try { const rA = await enviarMensaje(NOTIFICAR_A, avisoTexto); if(hw)hwGuardar(from,'hiwifi_lead_avisado',{at:Date.now()}); console.log(`🔔 Aviso lead caliente enviado a ${NOTIFICAR_A} — id ${extractMetaMessageId(rA)}`); } catch (err) { console.error('❌ Error notificando lead caliente:', err.message); }
       }
 
       // Notificación de derivación — doble seguridad:
@@ -1526,73 +1650,85 @@ async function procesarMensajes(from) {
       }
     } catch (err) { console.error('❌ Error en aviso de lead caliente (no afecta la respuesta al cliente):', err.message); }
 
-    // ── Link demo HiWIFI
+    // ── Link demo HiWIFI ──
     try {
-      if (reply.includes('[VER_DEMO]')) {
-        reply = reply.replace('[VER_DEMO]', '').trim();
-        marcarFlag(from, 'demo_link_enviado');
-        if (!reply.includes('hiwifi.app/p/HW1')) reply += `\n\n👉 [HiWIFI · Datos públicos](https://hiwifi.app/p/HW1?clave=demo)`;
+      if(hw){
+        const anterior=conversaciones[from].slice(0,-1).some(m=>m.role==='assistant'&&String(m.content).includes(HIWIFI_DEMO_URL));
+        reply=hwPrepararDemo(reply,hw,anterior||!!hwVigente(from,'hiwifi_demo_enviado',168));
+      }else if(reply.includes('[VER_DEMO]')){
+        reply=reply.replace('[VER_DEMO]','').trim();
+        if(!reply.includes(HIWIFI_DEMO_URL))reply+='\n\n👉 Mirá un equipo real funcionando: '+HIWIFI_DEMO_URL;
       }
-      const mencionaHiwifi = /hiwifi|higr[oó]metro/i.test(textoCombinado) || /hiwifi/i.test(reply);
-      if (mencionaHiwifi && !tieneFlag(from, 'demo_link_enviado') && conversaciones[from].length > 2) {
-        marcarFlag(from, 'demo_link_enviado');
-        if (!reply.includes('hiwifi.app/p/HW1')) reply += `\n\n👉 Mirá un equipo real funcionando: [HiWIFI · Datos públicos](https://hiwifi.app/p/HW1?clave=demo)`;
-      }
-    } catch (err) { console.error('❌ Error agregando link demo (no afecta el resto de la respuesta):', err.message); }
+    }catch(err){console.error('Error agregando demo HiWIFI:',err.message);}
 
     // ── Enviar respuesta
-    if (reply.includes('[ENVIAR_UBICACION]')) {
+    const marcasHw={'[FOLLETO_hiwifi]':'hiwifi','[FOLLETO_logger]':'logger','[FOLLETO_cold]':'cold','[FOLLETO_tempwifi]':'tempwifi'};
+    const folletosHw=Object.entries(marcasHw).filter(([m])=>reply.includes(m));
+    if(hw&&folletosHw.length&&!reply.includes('[ENVIAR_UBICACION]')){
+      let texto=reply;
+      for(const [m] of folletosHw)texto=texto.split(m).join('');
+      texto=texto.trim();
+      if(texto){const r=await enviarTextoChat(texto);saveOutgoing({waId:from,text:texto,metaMessageId:extractMetaMessageId(r),status:'sent'});}
+      for(const [,nombre] of folletosHw){
+        const r=await enviarImagen(from,FOLLETOS[nombre]);
+        saveOutgoing({waId:from,text:'[Imagen: folleto '+nombre+']',metaMessageId:extractMetaMessageId(r),status:'sent'});
+      }
+    }else if (reply.includes('[ENVIAR_UBICACION]')) {
       const texto = reply.replace('[ENVIAR_UBICACION]', '').trim();
-      if (texto) { const r = await enviarMensaje(from, texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
+      if (texto) { const r = await enviarTextoChat(texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
       const r2 = await enviarUbicacion(from);
       saveOutgoing({ waId: from, text: '[Ubicación enviada]', metaMessageId: extractMetaMessageId(r2), status: 'sent' });
     } else if (reply.includes('[FOLLETO_CLASIFICADORA]')) {
       const texto = reply.replace('[FOLLETO_CLASIFICADORA]', '').trim();
-      if (texto) { const r = await enviarMensaje(from, texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
+      if (texto) { const r = await enviarTextoChat(texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
       const r2 = await enviarImagen(from, FOLLETOS.clasificadora);
       saveOutgoing({ waId: from, text: '[Imagen: folleto clasificadora]', metaMessageId: extractMetaMessageId(r2), status: 'sent' });
     } else if (reply.includes('[FOLLETO_MH5]')) {
       const texto = reply.replace('[FOLLETO_MH5]', '').trim();
-      if (texto) { const r = await enviarMensaje(from, texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
+      if (texto) { const r = await enviarTextoChat(texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
       const r1 = await enviarImagen(from, FOLLETOS.mh5_1);
       saveOutgoing({ waId: from, text: '[Imagen: MH5 1]', metaMessageId: extractMetaMessageId(r1), status: 'sent' });
       const r2 = await enviarImagen(from, FOLLETOS.mh5_2);
       saveOutgoing({ waId: from, text: '[Imagen: MH5 2]', metaMessageId: extractMetaMessageId(r2), status: 'sent' });
     } else if (reply.includes('[FOLLETO_ZARANDA]')) {
       const texto = reply.replace('[FOLLETO_ZARANDA]', '').trim();
-      if (texto) { const r = await enviarMensaje(from, texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
+      if (texto) { const r = await enviarTextoChat(texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
       const r2 = await enviarImagen(from, FOLLETOS.zaranda);
       saveOutgoing({ waId: from, text: '[Imagen: folleto zaranda]', metaMessageId: extractMetaMessageId(r2), status: 'sent' });
     } else if (reply.includes('[FOLLETO_NIVEL]')) {
       const texto = reply.replace('[FOLLETO_NIVEL]', '').trim();
-      if (texto) { const r = await enviarMensaje(from, texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
+      if (texto) { const r = await enviarTextoChat(texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
       const r2 = await enviarImagen(from, FOLLETOS.nivel);
       saveOutgoing({ waId: from, text: '[Imagen: folleto nivel]', metaMessageId: extractMetaMessageId(r2), status: 'sent' });
     } else if (reply.includes('[FOLLETO_hiwifi]')) {
       const texto = reply.replace('[FOLLETO_hiwifi]', '').trim();
-      if (texto) { const r = await enviarMensaje(from, texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
+      if (texto) { const r = await enviarTextoChat(texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
       const r2 = await enviarImagen(from, FOLLETOS.hiwifi);
       saveOutgoing({ waId: from, text: '[Imagen: folleto hiwifi]', metaMessageId: extractMetaMessageId(r2), status: 'sent' });
     } else if (reply.includes('[FOLLETO_logger]')) {
       const texto = reply.replace('[FOLLETO_logger]', '').trim();
-      if (texto) { const r = await enviarMensaje(from, texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
+      if (texto) { const r = await enviarTextoChat(texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
       const r2 = await enviarImagen(from, FOLLETOS.logger);
       saveOutgoing({ waId: from, text: '[Imagen: folleto logger]', metaMessageId: extractMetaMessageId(r2), status: 'sent' });
     } else if (reply.includes('[FOLLETO_cold]')) {
       const texto = reply.replace('[FOLLETO_cold]', '').trim();
-      if (texto) { const r = await enviarMensaje(from, texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
+      if (texto) { const r = await enviarTextoChat(texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
       const r2 = await enviarImagen(from, FOLLETOS.cold);
       saveOutgoing({ waId: from, text: '[Imagen: folleto cold wifi]', metaMessageId: extractMetaMessageId(r2), status: 'sent' });
     } else if (reply.includes('[FOLLETO_tempwifi]')) {
       const texto = reply.replace('[FOLLETO_tempwifi]', '').trim();
-      if (texto) { const r = await enviarMensaje(from, texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
+      if (texto) { const r = await enviarTextoChat(texto); saveOutgoing({ waId: from, text: texto, metaMessageId: extractMetaMessageId(r), status: 'sent' }); }
       const r2 = await enviarImagen(from, FOLLETOS.tempwifi);
       saveOutgoing({ waId: from, text: '[Imagen: folleto tempwifi]', metaMessageId: extractMetaMessageId(r2), status: 'sent' });
     } else {
-      const r = await enviarMensaje(from, reply);
+      const r = await enviarTextoChat(reply);
       saveOutgoing({ waId: from, text: reply, metaMessageId: extractMetaMessageId(r), status: 'sent' });
     }
 
+    if(hw){
+      const ultimo=conversaciones[from]?.[conversaciones[from].length-1];
+      if(ultimo?.role==='assistant')ultimo.content=reply.replace(/\[(?:VER_DEMO|LEAD_CALIENTE|DERIVACION|CONTACTAR|CIERRE|ENVIAR_UBICACION|FOLLETO_[^\]]+)\]/g,'').trim()||'[Material solicitado enviado]';
+    }
     console.log(`✅ Respuesta enviada a ${from}`);
   } catch (err) {
     console.error(`❌ Error procesando mensaje de ${from}:`, err.message);
